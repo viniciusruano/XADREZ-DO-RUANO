@@ -5,7 +5,7 @@ const noop=()=>{},nodes={},classes=()=>{let a=new Set();return{add:k=>a.add(k),r
 const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
 const el=()=>({classList:classes(),style:{},getContext:()=>ctx,appendChild:noop,addEventListener:noop,insertAdjacentHTML:noop,clientWidth:428,clientHeight:428,value:'',close:noop});
 for(let m of html.matchAll(/\bid="([^"]+)"/g))nodes[m[1]]=el();
-const scope={assert,console,performance,matchMedia:()=>({matches:false}),location:{search:'',hash:''},URLSearchParams,document:{body:el(),createElement:el,getElementById:k=>nodes[k],querySelectorAll:()=>[],addEventListener:noop},devicePixelRatio:2,Path2D:class{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>scope.frame=f,setInterval:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,navigator:{}};
+const scope={atob,assert,console,performance,matchMedia:()=>({matches:false}),location:{search:'',hash:''},URLSearchParams,document:{body:el(),createElement:el,getElementById:k=>nodes[k],querySelectorAll:()=>[],addEventListener:noop},devicePixelRatio:2,Path2D:class{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>scope.frame=f,setInterval:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,navigator:{}};
 scope.window=scope;vm.createContext(scope);
 scripts.forEach((s,i)=>{
  vm.runInContext(s,scope,{filename:'script'+i});
@@ -18,6 +18,11 @@ vm.runInContext(`
 let time=0;
 const advance=(dt=50)=>frame(time+=dt);
 advance();assert.equal(T3.stats().pieces,32);
+for(const k of 'pnqk')for(const team of 'wb'){
+ const o=T3.figure(team+k);assert(o.children[0].userData.art);
+ const bounds=new THREE.Box3().setFromObject(o);
+ assert(bounds.min.y>-.01&&bounds.max.y<1.5&&bounds.max.x<.51&&bounds.min.x>-.51,k);
+}
 function perft(s,d){return !d?1:legalMoves(s).reduce((a,m)=>a+perft(applyMove(s,m),d-1),0)}
 assert.equal(perft(initialState(),3),8902);
 function play(seq){let s=initialState();for(const u of seq.split(' ')){

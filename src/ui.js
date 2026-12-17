@@ -73,6 +73,7 @@ function preview(){
  if($('repeat').checked)timer=setTimeout(preview,T3.duration+420)
 }
 function boot(){
+ setupGallery();
  const opts=Object.entries(names).map(([v,n])=>'<option value="'+v+'">'+n+'</option>');
  $('actor').innerHTML=opts.join('');$('victim').innerHTML='<option value="">Casa vazia</option>'+opts.slice(0,-1).join('');
  $('config').onclick=()=>$('settings').showModal();
@@ -103,4 +104,62 @@ function boot(){
  $('studio').onchange=e=>{if(!['origin','dest'].includes(e.target.id))preview()};
  document.addEventListener('pointerdown',()=>{if(G.sound)try{AC ||= new (window.AudioContext||window.webkitAudioContext)();AC.resume()}catch{}});
  setInterval(tick,100);window.addEventListener('pagehide',save)
+}
+
+
+const guide={
+ p:'Avança uma casa e captura na diagonal. Na estreia pode avançar duas.',
+ n:'Pula outras peças em L. Duas casas numa direção e uma de lado.',
+ b:'Desliza pelas diagonais, sempre na mesma cor.',
+ r:'Vai em linha reta pela fileira ou coluna.',
+ q:'Combina os caminhos da torre e do bispo.',
+ k:'Anda uma casa por vez sem entrar em xeque.'
+};
+async function shareLink(url,el){
+ try{
+  if(location.protocol==='file:')throw Error()
+  if(navigator.share)await navigator.share({title:'Xadrezim',url})
+  else await navigator.clipboard.writeText(url)
+  el.textContent=navigator.share?'Compartilhar novamente':'Link copiado!'
+ }catch(e){if(e.name!=='AbortError')el.textContent=location.protocol==='file:'?'Abra o jogo online para compartilhar':url}
+}
+function setupGallery(){
+ let renderer,scene,cam,figure,idx=0,raf,drag;
+ function draw(){
+  const k='pnbrqk'[idx];
+  if(figure)scene.remove(figure);
+  figure=T3.figure('w'+k);scene.add(figure);
+  figure.rotation.y=k==='n'?-.66:-.26;
+  $('pieceName').textContent=names[k];$('role').textContent=NOME_CURTO[k];
+  $('how').textContent=guide[k];
+  const box=new THREE.Box3().setFromObject(figure);
+  const y=box.getCenter(new THREE.Vector3()).y;
+  const r=box.getSize(new THREE.Vector3()).y;
+  cam.position.set(0,y+.48,Math.max(1.85,r*2.02));cam.lookAt(0,y,0);
+ }
+ function loop(){
+  if(!drag&&!Clay.reduce)figure.rotation.y+=.004;
+  renderer.render(scene,cam);raf=requestAnimationFrame(loop)
+ }
+ function show(){
+  $('gallery').showModal();
+  if(!renderer){
+   renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+   renderer.setSize(640,640,false);$('viewer').appendChild(renderer.domElement);
+   scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(34,1,.01,12);
+   let light=new THREE.DirectionalLight('#fff5db',2.2);light.position.set(3,5,4);
+   scene.add(light,new THREE.HemisphereLight('#fff9ef','#deb894',1.55));
+   const canvas=renderer.domElement;
+   canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,a:figure.rotation.y}};
+   canvas.onpointermove=e=>{if(drag)figure.rotation.y=drag.a+(e.clientX-drag.x)*.018};
+   canvas.onlostpointercapture=()=>drag=null;
+  }
+  draw();loop()
+ }
+ $('collection').onclick=$('galleryBtn').onclick=show;
+ $('closeGallery').onclick=()=>$('gallery').close();
+ $('gallery').onclose=()=>cancelAnimationFrame(raf);
+ $('prevPiece').onclick=()=>{idx=(idx+5)%6;draw()};
+ $('nextPiece').onclick=()=>{idx=(idx+1)%6;draw()};
+ $('shareGame').onclick=()=>shareLink(location.href.split(/[?#]/)[0],$('feedback'));
 }

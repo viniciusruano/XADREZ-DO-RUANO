@@ -39,11 +39,11 @@ function idle(t){
     g.rotation.x=sel?-.08:phase===2?.024*a:0;
     g.rotation.y+=phase===3?.08*a:0;
     g.scale.y=1.14+(sel?.06:phase===0?.02:0)*a;
-    if(k==='p')g.children[5].rotation.y=a*.7;
+    if(!g.userData.art&&k==='p')g.children[5].rotation.y=a*.7;
     if(k==='b')for(const l of g.children.slice(9))l.rotation.x=a*.05+(sel?.16:0);
     if(k==='r')g.children[10].position.y=.61+(sel?.035:.008)*(a+1);
-    if(k==='k')for(const j of [12,16])g.children[j].rotation.z=(j===12?-1:1)*(.12+(sel?.65:.06)*(1+a));
-    if(k==='n'&&sel)g.getObjectByName('celular').rotation.z=.12*Math.sin(t/55);
+    if(!g.userData.art&&k==='k')for(const j of [12,16])g.children[j].rotation.z=(j===12?-1:1)*(.12+(sel?.65:.06)*(1+a));
+    if(!g.userData.art&&k==='n'&&sel)g.getObjectByName('celular').rotation.z=.12*Math.sin(t/55);
     if(G.over?.win&&!Clay.lab)g.rotation.x=o.userData.code[0]===G.over.win?-.08:.32;
   });
   if(samples.length<65&&t>0){samples.push(t);if(samples.length===65&&t-samples[4]>1450){renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));interval=30;resize()}}
@@ -99,7 +99,7 @@ function moveActor(o,from,to,m,v,ms,done){
         g.rotation.y=neutral+Math.atan2(Math.sin(diff),Math.cos(diff))*ease(sat(t/.25))*ease(sat((1-t)/.2));
         o.rotation.z=.34*wave((e-.48)/.32);
         g.rotation.x=.21*wave(t/.15)-.32*jump+.09*arr;
-        g.getObjectByName('celular').scale.y=.14+.06*wave(t/.19);
+        if(!g.userData.art)g.getObjectByName('celular').scale.y=.14+.06*wave(t/.19);
         o.position.y+=1.49*Math.min(1,jump*1.52);
         if(target) o.position.addScaledVector(h,-.32*wave((t-.48)/.38));
         if(!engine&&t>=.3){engine=true;tone([75,109,155],.075,'sawtooth')}
@@ -108,7 +108,7 @@ function moveActor(o,from,to,m,v,ms,done){
         const jumps=key==='p'?Math.round(d):key==='q'?Math.ceil(d/2):1;
         o.position.y+=Math.abs(Math.sin(Math.PI*e*jumps))*({k:m.castle?1.5:.84,q:.51,p:.31,r:.025,b:.04}[key])*(.9+.1*v);
         g.rotation.z=(v-1)*jump*.18+arr*.09;
-        if(key==='k')for(const j of [12,16])g.children[j].rotation.z=(j===12?-1:1)*(.12+jump*1.26);
+        if(!g.userData.art&&key==='k')for(const j of [12,16])g.children[j].rotation.z=(j===12?-1:1)*(.12+jump*1.26);
       }
       trail.forEach((f,j)=>f.visible=j/trail.length<=e&&j/trail.length>e-.55&&t<.91);
       prop.visible=!!target&&arr>.01||key==='p'&&!target&&jump>.01;
@@ -160,4 +160,36 @@ T3.render=function(anim,preview){
   if(preview)hlLayer.clear();else T3.renderHL()
 };
 T3.stats=()=>({pieces:pieceLayer.children.length,effects:fx.children.length,tracks:tweens.length,draws:renderer.info.render.calls,memory:renderer.info.memory});
+
+
+
+  const artData=/*ART_DATA*/;
+  const shapes={};
+  function sculpture(code){
+    const k=code[1],data=artData[k];
+    if(!data)return null;
+    if(!shapes[k]){
+      const unpack=s=>Uint8Array.from(atob(s),ch=>ch.charCodeAt(0));
+      const pos=Float32Array.from(new Int16Array(unpack(data[0]).buffer),v=>v/24000);
+      const idx=new Uint16Array(unpack(data[1]).buffer);
+      const colors=Float32Array.from(unpack(data[2]),v=>THREE.ColorManagement.toWorkingColorSpace(new THREE.Color(v/255,0,0),THREE.SRGBColorSpace).r);
+      const geo=new THREE.BufferGeometry();
+      geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+      geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
+      geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeVertexNormals();
+      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide}));
+      m.castShadow=m.receiveShadow=true;
+      shapes[k]=m;
+    }
+    const g=new THREE.Group(),body=shapes[k].clone(),team=TEAM3[code[0]];
+    g.userData.art=true;
+    body.scale.setScalar(({p:.77,n:.91,q:1.05,k:1.14})[k]);
+    body.position.y=.055;
+    if(k==='q')for(const [x,y,z] of [[-.079,.865,.169],[.027,.867,.204]]){
+      body.add(S(.017,COL.ink,x,y,z),S(.004,'#fff8dc',x+.004,y+.006,z+.014))
+    }
+    if(k==='n')body.add(rot(S(.108,'#252a31',0,.922,-.033,1.02,.42,.48),-.25));
+    g.add(C(.322,.33,.05,team.c,0,.025,0),rot(Tor(.302,.028,team.c,0,.052,0),Math.PI/2),body);
+    return g
+  }
 

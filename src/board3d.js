@@ -216,7 +216,7 @@ const T3 = {};
   const proto = {};
   function makePiece(code) {
     if (!proto[code]) {
-      const g = BUILD[code[1]](TEAM3[code[0]]);
+      const g = sculpture(code) || BUILD[code[1]](TEAM3[code[0]]);
       g.traverse(o=>{if(o.material&&o.material.roughness>.4){o.material.bumpMap=T3.grain;o.material.bumpScale=.006}});g.scale.setScalar(1.14);
       const wrap = new THREE.Group(); wrap.add(g); wrap.userData.code = code;
       proto[code] = wrap;
@@ -342,6 +342,7 @@ const T3 = {};
   }
 
   /*DIRECTOR*/
+  T3.figure=makePiece;
   // destaques
   const hlMat = {};
   const HM = (c, o) => hlMat[c + o] || (hlMat[c + o] = new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false }));

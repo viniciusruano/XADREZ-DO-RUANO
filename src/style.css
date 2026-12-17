@@ -35,3 +35,21 @@ header,.player,.side{margin:0 12px}header h1{font-size:clamp(19px,5.6vw,28px)}
 .lab{display:block}.lab .wrap{width:100%}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 
+
+
+#gallery{text-align:center;width:min(92vw,410px);max-height:92dvh}
+#gallery h2{margin:.15em 0;color:#194b2a;font-size:30px}
+#gallery small{letter-spacing:.18em;color:#904426}
+#gallery .row{justify-content:space-between}
+#gallery button{min-width:44px}
+#viewer canvas{display:block;width:100%;height:100%;touch-action:none}
+#viewer{margin:auto;width:min(100%,39dvh);aspect-ratio:1;background:radial-gradient(ellipse 34% 6% at 50% 87%,#84411840,transparent),radial-gradient(circle,#fff9e2,#f4d5a4);border-radius:50%}
+#feedback{overflow-wrap:anywhere}
+#startModal h1,header h1{font-weight:900;letter-spacing:-.055em;color:#16482e}
+#startModal h1{font-size:clamp(48px,10vw,76px)!important}
+#startModal .sub{letter-spacing:.04em}
+#startModal .card{border-top:7px solid #c5653d}
+#startHome .row{display:grid;grid-template-columns:1fr}
+#startHome button{width:100%}
+.status small{line-height:1.35}
+

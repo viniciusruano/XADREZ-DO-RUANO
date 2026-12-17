@@ -17,7 +17,7 @@ function drawTiles() { T3.init($('stage')); }
 function drawCoords() { T3.setSide(G.flipped); }
 // ---------- render ----------
 function render(anim) { T3.render(anim); renderSide(); }
-function renderHL() { T3.renderHL(); }
+function renderHL() { T3.renderHL();renderSide(); }
 
 function renderSide() {
   const st = cur();
@@ -31,6 +31,7 @@ function renderSide() {
     if (G.mode === 'cpu') txt = st.turn === G.human ? 'Sua vez (' + TEAM_NAME[st.turn] + ')' : 'Vez do computador (' + TEAM_NAME[st.turn] + ')';
     sub = !G.conn && G.mode === 'online' ? (G.human === 'w' ? 'Aguardando seu amigo entrar…' : 'Sem conexão com a sala.') : inCheck(st) ? 'Xeque! Proteja o rei arara.' : (G.moves.length ? 'Lance ' + st.full : 'Partida nova: o Amarelo começa');
   }
+  if(G.sel>=0 && !G.over && !inCheck(st))sub=guide[st.bd[G.sel]?.[1]]||sub;
   $('statusTxt').textContent = txt; $('statusSub').textContent = sub;
   $('thinking').classList.toggle('on', G.thinking);
   $('undoBtn').disabled = Clay.mode==='competitive' || !G.moves.length || G.thinking || G.mode === 'online';
@@ -279,14 +280,14 @@ function showStart(view) {
 // ---------- multiplayer por link (PeerJS / WebRTC) ----------
 let peer = null;
 const ROOM_PREFIX = 'xadrez-br-';
-const linkFor = code => location.href.split('?')[0] + '?sala=' + code;
+const linkFor = code => location.href.split(/[?#]/)[0] + '?sala=' + code;
 function parseCode(t) {
   t = (t || '').trim();
   const m = t.match(/sala=([a-z0-9]+)/i);
   return (m ? m[1] : t.replace(/[^a-z0-9]/gi, '')).toLowerCase();
 }
 function copyLink(code) {
-  try { navigator.clipboard.writeText(linkFor(code)); } catch (e) { }
+  shareLink(linkFor(code),$('roomCopy')||$('mp1Copy'));
 }
 function destroyPeer() {
   try { if (G.conn) G.conn.close(); } catch (e) { }
@@ -330,7 +331,7 @@ function hostGame(tries = 0) {
   peer.on('open', () => {
     opened = true;
     $('mp1Box').innerHTML = 'Mande este link para o seu amigo:<br><input readonly id="mp1Link" value="' + linkFor(code) + '" style="width:100%;margin:6px 0;border:2px solid #2A1A10;border-radius:8px;padding:5px;font:inherit"><div class="row"><button class="btn amar" id="mp1Copy">Copiar link</button><span>Aguardando seu amigo…</span></div>';
-    $('mp1Copy').onclick = () => { copyLink(code); $('mp1Copy').textContent = 'Copiado!'; };
+    $('mp1Copy').onclick = () => { copyLink(code); };
     renderSide();
   });
   peer.on('connection', c => {
