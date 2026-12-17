@@ -35,6 +35,7 @@ function idle(t){
     if(o.userData.anim)return;
     const g=o.children[0],k=o.userData.code[1],sel=!Clay.lab&&i===G.sel;
     const a=Clay.reduce?0:Math.sin(t/460+i*3), phase=(Math.floor(t/3500)+i)%4;
+    pose(g,k,-1,0,t/470+i,sel);
     g.rotation.z=a*(sel?.09:phase===1?.024:.006);
     g.rotation.x=sel?-.08:phase===2?.024*a:0;
     g.rotation.y+=phase===3?.08*a:0;
@@ -83,6 +84,10 @@ function moveActor(o,from,to,m,v,ms,done){
   else if(target==='r')prop.add(mesh(G1('cup',()=>new THREE.CylinderGeometry(.12,.09,.22,18)), '#fff5df'),S(.1,'#49c8ea',0,.11,0,1,.13,1));
   else prop.add(S(.093,target==='n'?COL.red:v===1?'#8fcb3c':COL.yellow,0,0,0));
   o.position.copy(a);o.userData.anim=true;
+  const needsBridge=bike&&!Clay.lab&&[1,2].some(j=>{
+    const pt=path.getPointAt(j/3);
+    return !!cur().bd[Math.round(pt.z+3.5)*8+Math.round(pt.x+3.5)]
+  });
   let engine=false,horn=false;
   if(bike&&rich)tone([784,1175],.084,'sine');
   tweens.push({dur:ms,fn(t){
@@ -91,22 +96,29 @@ function moveActor(o,from,to,m,v,ms,done){
     if(build)build(t);
     const g=o.children[0];
     if(rich){
+      pose(g,key,t,e,0,false,v);
       if(bike){
         let h=path.getTangentAt(e);
         o.userData.riding=true;
         let neutral=Math.atan2(camera.position.x-o.position.x,camera.position.z-o.position.z)+(o.userData.yaw||0);
         let diff=Math.atan2(h.x,h.z)-neutral;
         g.rotation.y=neutral+Math.atan2(Math.sin(diff),Math.cos(diff))*ease(sat(t/.25))*ease(sat((1-t)/.2));
-        o.rotation.z=.34*wave((e-.48)/.32);
-        g.rotation.x=.21*wave(t/.15)-.32*jump+.09*arr;
+        g.rotation.z=Math.sign(dir.x*dir.z)*.28*wave((e-.50)/.33);
+        g.rotation.x=.045*wave(t/.18)+.035*arr;
         if(!g.userData.art)g.getObjectByName('celular').scale.y=.14+.06*wave(t/.19);
-        o.position.y+=1.49*Math.min(1,jump*1.52);
+        o.position.y+=(needsBridge?1.36:.055)*ease(sat(jump*1.6));
         if(target) o.position.addScaledVector(h,-.32*wave((t-.48)/.38));
         if(!engine&&t>=.3){engine=true;tone([75,109,155],.075,'sawtooth')}
         if(!horn&&t>=.675){horn=true;tone(!Clay.lab&&inCheck(cur())?[424,424,424]:v===0?[424,424]:[424],.096,'square')}
       }else{
+        if(g.userData.art){
+          o.userData.riding=true;
+          const neutral=Math.atan2(camera.position.x-o.position.x,camera.position.z-o.position.z);
+          const diff=Math.atan2(dir.x,dir.z)-neutral;
+          g.rotation.y=neutral+Math.atan2(Math.sin(diff),Math.cos(diff))*ease(sat(t/.23))*ease(sat((1-t)/.25))
+        }
         const jumps=key==='p'?Math.round(d):key==='q'?Math.ceil(d/2):1;
-        o.position.y+=Math.abs(Math.sin(Math.PI*e*jumps))*({k:m.castle?1.5:.84,q:.51,p:.31,r:.025,b:.04}[key])*(.9+.1*v);
+        o.position.y+=Math.pow(Math.sin(Math.PI*e*jumps),2)*({k:m.castle?1.5:.84,q:.51,p:.31,r:.025,b:.04}[key])*(.9+.1*v);
         g.rotation.z=(v-1)*jump*.18+arr*.09;
         if(!g.userData.art&&key==='k')for(const j of [12,16])g.children[j].rotation.z=(j===12?-1:1)*(.12+jump*1.26);
       }
@@ -121,10 +133,10 @@ function moveActor(o,from,to,m,v,ms,done){
       if(bike&&target==='p')prop.position.x+=sat((t-.68)*4)*(v===1?-1:1)*.54;
       if(bike&&target==='q')prop.rotation.y=arr*1.6;
       if(bike&&target==='n')prop.visible=false;
-      g.scale.y=1.14*(1+arr*[.08,-.08,.04][v]);
+      g.scale.y=1.14*(1-arr*.035);
     }else prop.visible=false;
     if(m.promo)o.scale.setScalar(Math.max(.01,Math.abs(t*2-1)));
-  },done(){o.position.copy(b);o.rotation.set(0,0,0);o.scale.setScalar(1);o.userData.anim=false;o.userData.riding=false;done()}});
+  },done(){o.position.copy(b);o.rotation.set(0,0,0);o.scale.setScalar(1);pose(o.children[0],key,-1,0);o.userData.anim=false;o.userData.riding=false;done()}});
 }
 T3.render=function(anim,preview){
   tweens.length=0;fx.clear();zoom=0;pieceLayer.clear();pieceObjs.clear();
@@ -177,19 +189,158 @@ T3.stats=()=>({pieces:pieceLayer.children.length,effects:fx.children.length,trac
       geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
       geo.setAttribute('color',new THREE.BufferAttribute(colors,3));
       geo.setIndex(new THREE.BufferAttribute(idx,1));geo.computeVertexNormals();
-      const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide}));
-      m.castShadow=m.receiveShadow=true;
-      shapes[k]=m;
+      shapes[k]=rigTemplate(k,geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,side:THREE.DoubleSide}));
     }
     const g=new THREE.Group(),body=shapes[k].clone(),team=TEAM3[code[0]];
     g.userData.art=true;
     body.scale.setScalar(({p:.77,n:.91,q:1.05,k:1.14})[k]);
     body.position.y=.055;
-    if(k==='q')for(const [x,y,z] of [[-.079,.865,.169],[.027,.867,.204]]){
-      body.add(S(.017,COL.ink,x,y,z),S(.004,'#fff8dc',x+.004,y+.006,z+.014))
-    }
-    if(k==='n')body.add(rot(S(.108,'#252a31',0,.922,-.033,1.02,.42,.48),-.25));
     g.add(C(.322,.33,.05,team.c,0,.025,0),rot(Tor(.302,.028,team.c,0,.052,0),Math.PI/2),body);
     return g
   }
+
+// Recreate the transform hierarchy from the Blender export's ordered vertex spans.
+const spans={"p": [2410, 2468, 232, 268, 152, 1991, 156, 78, 1493, 1045, 1034, 1257, 773, 745, 640, 669], "n": [1780, 1643, 640, 574, 774, 284, 210, 232, 671, 202, 163, 94, 1712, 1244, 737, 1046, 1030, 890, 874, 746], "q": [3203, 1606, 429, 307, 159, 403, 152, 283, 342, 255, 272, 143, 926, 203, 156, 160, 1552, 240, 140, 137, 130, 133, 151, 870, 124, 121, 130, 121, 109, 120, 108, 110, 114, 92, 848, 95, 87, 77, 78, 86, 83, 78, 82, 523, 557, 580, 202, 157], "k": [4842, 2763, 1779, 779, 175, 1024]};
+const bindings={
+ n:{stand:[0,4,12],rear:[13],front:[16],helmet:[17],bag:[1]},
+ p:{stand:[1],head:[0,2,3,4,6,7],earL:[12],earR:[13],tail:[14],pawL:[9],pawR:[10]},
+ q:{stand:[1],head:[16,22,35,39],crown:[43],pawL:[34,7,9,13,29,37],pawR:[12,2,17,42,11,41]},
+ k:{stand:[1,2,5],crown:[3,4]}
+};
+function rigTemplate(k,geo,mat){
+ const root=new THREE.Group(),ends=[];let total=0;
+ for(const count of spans[k])ends.push(total+=count);
+ if(total!==geo.attributes.position.count)throw Error('Modelo incompatÃ­vel '+k);
+ const list={};
+ for(let j=0;j<geo.index.count;j+=3){
+   const v=geo.index.array[j],id=ends.findIndex(x=>x>v);
+   const name=Object.keys(bindings[k]).find(n=>bindings[k][n].includes(id))||'torso';
+   (list[name]??=[]).push(v,geo.index.array[j+1],geo.index.array[j+2]);
+ }
+ function joint(parent,name,x=0,y=0,z=0){
+   const group=new THREE.Group();group.name=name;parent.add(group);
+   group.position.set(x,y,z).sub(new THREE.Vector3(...(parent.userData.origin||[0,0,0])));
+   group.userData.origin=[x,y,z];
+   if(list[name]){
+    const part=new THREE.BufferGeometry(),remap=new Map(),pos=[],rgb=[],index=[];
+    for(const i of list[name]){
+      if(!remap.has(i)){
+       remap.set(i,remap.size);
+       const a=geo.attributes.position,b=geo.attributes.color;
+       pos.push(a.getX(i)-x,a.getY(i)-y,a.getZ(i)-z);
+       rgb.push(b.getX(i),b.getY(i),b.getZ(i));
+      }
+      index.push(remap.get(i));
+    }
+    part.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    part.setAttribute('color',new THREE.Float32BufferAttribute(rgb,3));
+    part.setIndex(index);part.computeVertexNormals();
+    if(k==='k'&&name==='torso'){
+     // The wings and breast are a single surface. Blend the flight pose at both shoulders.
+     const fly=pos.slice();
+     for(let i=0;i<pos.length;i+=3){
+      const dx=pos[i]+x+.033,Y=pos[i+1]+y,Z=pos[i+2]+z;
+      const weight=ease(sat((Math.abs(dx)-.056)/.052))*ease(sat((Y-.28)/.16))*ease(sat((.82-Y)/.09))*ease(sat((.157-Z)/.08));
+      const side=Math.sign(dx),len=Math.max(0,.72-Y),reach=Math.abs(dx)-.065;
+      fly[i]+=side*weight*(len*.68-reach*.7);
+      fly[i+1]+=weight*(len*.77+reach*.96);
+     }
+     part.morphAttributes.position=[new THREE.Float32BufferAttribute(fly,3)];
+    }
+    const obj=new THREE.Mesh(part,mat);obj.castShadow=obj.receiveShadow=true;group.add(obj);
+   }
+   return group
+ }
+ joint(root,'stand');
+ const torso=joint(root,'torso',0,k==='n'?.33:k==='k'?.45:.33,k==='n'?-.1:0);
+ if(k==='n'){
+  joint(torso,'rear',0,.33,-.10);joint(torso,'front',0,.632,.276);
+  for(const wheel of torso.children.filter(o=>['front','rear'].includes(o.name))){
+   wheel.add(rot(Tor(.102,.036,'#242122',0,0,0),0,Math.PI/2));
+   wheel.add(rot(C(.071,.071,.091,'#38312d'),0,0,Math.PI/2));
+   for(const side of [-1,1])wheel.add(S(.023,COL.yellow,side*.05,.038,0,.34,.86,.86))
+  }
+  const helmet=joint(torso,'helmet',0,.825,-.10);
+  helmet.add(rot(S(.108,'#252a31',0,.097,.067,1.02,.42,.48),-.25));
+  joint(torso,'bag',0,.65,-.21);
+  const phone=joint(torso,'phone',.11,.74,.035);
+  phone.add(unit('#201b18',0,0,0,.094,.15,.027),unit('#fff5a8',0,0,.016,.076,.125,.008));phone.visible=false;
+  const lamp=joint(torso,'lamp',0,.756,.309);lamp.add(S(.048,'#ffef8d',0,0,0));lamp.visible=false
+ }else if(k==='p'){
+  const h=joint(torso,'head',0,.705,.05);
+  joint(h,'earL',-.084,.918,.123);joint(h,'earR',.098,.94,.08);
+  joint(torso,'tail',-.08,.27,-.176);joint(torso,'pawL',-.03,.50,.09);joint(torso,'pawR',.096,.50,.05)
+ }else if(k==='q'){
+  const h=joint(torso,'head',-.02,.749,.06);
+  for(const [x,y,z] of [[-.079,.865,.169],[.027,.867,.204]]){
+   h.add(S(.017,COL.ink,x+.02,y-.749,z-.06),S(.004,'#fff8dc',x+.024,y-.743,z-.046))
+  }
+  joint(h,'crown',-.06,.9,.04);joint(torso,'pawL',-.05,.52,.12);joint(torso,'pawR',.06,.52,.12)
+ }else {
+  joint(torso,'crown',-.035,.88,.022);
+  for(const side of [-1,1]){
+   const wing=joint(torso,side===1?'rightWing':'leftWing',-.032+side*.085,.678,.005);wing.visible=false;
+   for(let j=0;j<6;j++){
+    const feather=S(.042,j%2?'#154398':'#102f72',side*(.13-.011*j),-.038*j,-.018*j,4-j*.24,.93,.53);
+    feather.rotation.z=side*(.26-.17*j);wing.add(feather)
+   }
+  }
+ }
+ return root
+}
+const rigs=new WeakMap();
+function pose(g,k,t,e,phase=0,selected=false,v=0){
+ if(!g.userData.art)return;
+ let r=rigs.get(g);
+ if(!r){r={};g.traverse(o=>{if(o.isGroup&&o.name)r[o.name]=o});rigs.set(g,r)}
+ const moving=t>=0,active=!Clay.reduce&&Clay.mode!=='competitive',idle=active&&!moving;
+ const pulse=idle?Math.sin(phase):0,look=idle&&selected?1:0;
+ const travel=moving?wave(e):0,prep=moving?wave(t/.22):0,land=moving?wave((t-.70)/.22):0;
+ const stride=Math.sin(e*Math.PI*4)*travel;
+ const hide=moving?ease(sat(e*7))*ease(sat((1-e)*7)):0;
+ const base=Math.max(.001,1-hide);
+ r.stand.scale.setScalar(k==='q'?1:base);g.children[0].scale.setScalar(base);g.children[1].scale.setScalar(base);
+ const body=r.torso;
+ body.rotation.set(0,0,0);body.position.y=body.userData.origin[1];
+ if(k==='n'){
+  const accept=moving?wave((t-.035)/.245):look;
+  r.helmet.rotation.x=.39*accept+.05*pulse+.17*land;
+  r.helmet.rotation.y=.35*accept+.14*travel*(v-1);
+  r.bag.rotation.x=.09*stride-.12*land;
+  r.phone.visible=accept>.02;r.phone.scale.setScalar(Math.max(.01,accept));
+  r.phone.rotation.y=.25;r.phone.rotation.z=.05*Math.sin(t*98);
+  r.lamp.visible=look>0||moving&&t>.21&&t<.85;
+  r.front.rotation.x=r.rear.rotation.x=e*7*Math.PI*2;
+  body.rotation.x=.54*hide-.64*wave((e-.55)/.45)+.105*land-.045*look;
+  body.position.y-=.12*hide;
+ }else if(k==='p'){
+  r.tail.rotation.y=idle?Math.sin(phase*4)*(.42+.35*look):.85*stride;
+  r.head.rotation.z=.08*pulse+.23*look-.15*land;
+  r.head.rotation.x=.16*prep-.15*travel+.21*land;
+  r.earL.rotation.z=.09*pulse-.26*look-.38*travel-.16*stride;
+  r.earR.rotation.z=-.08*pulse+.24*look+.32*travel-.14*stride;
+  r.pawL.rotation.x=.34*stride-.26*travel;r.pawR.rotation.x=-.34*stride-.26*travel;
+  body.rotation.x=.10*prep-.09*travel+.09*land;
+ }else if(k==='q'){
+  r.head.rotation.y=.15*pulse+.21*look+.20*(v-1)*travel;
+  r.head.rotation.x=.18*prep-.09*travel+.12*land;
+  r.crown.rotation.z=.08*stride+.14*land;
+  r.pawL.rotation.x=-.064*travel+.04*stride;r.pawR.rotation.x=-.055*travel-.04*stride;
+  body.rotation.x=.12*prep-.15*travel+.09*land;
+  body.position.y-=.045*(prep+land);
+ }else if(k==='k'){
+  const wings=body.children[0].morphTargetInfluences;
+  wings[0]=idle?.025*(1+pulse)+.28*look:hide*(.63-.37*Math.cos(6*Math.PI*e));
+  for(const side of [-1,1]){
+   const wing=side===1?r.rightWing:r.leftWing;
+   wing.visible=hide>.01;
+   wing.scale.setScalar(hide);
+   wing.rotation.z=side*(-.94+1.63*wings[0])
+  }
+  body.position.y+=.07*travel+.025*stride;
+  body.rotation.x=.13*prep+.27*travel+.15*land;
+  r.crown.rotation.z=.05*pulse+.09*stride+.18*land
+ }
+}
+T3.pose=pose;
 

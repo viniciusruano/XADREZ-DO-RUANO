@@ -20,6 +20,12 @@ const advance=(dt=50)=>frame(time+=dt);
 advance();assert.equal(T3.stats().pieces,32);
 for(const k of 'pnqk')for(const team of 'wb'){
  const o=T3.figure(team+k);assert(o.children[0].userData.art);
+ const g=o.children[0],joint=o.getObjectByName(({p:'tail',n:'front',q:'pawL',k:'torso'})[k]);
+ assert(joint);T3.pose(g,k,.52,.37);
+ if(k==='k')assert(joint.children[0].morphTargetInfluences[0]>.1);
+ else assert(joint.rotation.toVector3?joint.rotation.toVector3().length():Math.abs(joint.rotation.x)+Math.abs(joint.rotation.y)>.01);
+ assert(k==='q'?o.getObjectByName('stand').scale.x===1:o.getObjectByName('stand').scale.x<.1);
+ T3.pose(g,k,-1,0);assert.equal(o.getObjectByName('stand').scale.x,1);
  const bounds=new THREE.Box3().setFromObject(o);
  assert(bounds.min.y>-.01&&bounds.max.y<1.5&&bounds.max.x<.51&&bounds.min.x>-.51,k);
 }

@@ -124,13 +124,13 @@ async function shareLink(url,el){
  }catch(e){if(e.name!=='AbortError')el.textContent=location.protocol==='file:'?'Abra o jogo online para compartilhar':url}
 }
 function setupGallery(){
- let renderer,scene,cam,figure,idx=0,raf,drag;
+ let renderer,scene,cam,figure,idx=0,raf,drag,start=-1;
  function draw(){
-  const k='pnbrqk'[idx];
+  start=-1;const k='pnbrqk'[idx];
   if(figure)scene.remove(figure);
   figure=T3.figure('w'+k);scene.add(figure);
   figure.rotation.y=k==='n'?-.66:-.26;
-  $('pieceName').textContent=names[k];$('role').textContent=NOME_CURTO[k];
+  $('act').hidden=!'pnqk'.includes(k)||Clay.reduce;$('pieceName').textContent=names[k];$('role').textContent=NOME_CURTO[k];
   $('how').textContent=guide[k];
   const box=new THREE.Box3().setFromObject(figure);
   const y=box.getCenter(new THREE.Vector3()).y;
@@ -138,7 +138,11 @@ function setupGallery(){
   cam.position.set(0,y+.48,Math.max(1.85,r*2.02));cam.lookAt(0,y,0);
  }
  function loop(){
-  if(!drag&&!Clay.reduce)figure.rotation.y+=.004;
+  const now=performance.now(),t=(now-start)/2600;
+  const k='pnbrqk'[idx],moving=start>=0&&t<1&&!Clay.reduce;
+  T3.pose(figure.children[0],k,moving?t:-1,moving?Math.max(0,Math.min(1,(t-.2)/.56)):0,now/460);
+  figure.position.y=moving?.10*Math.sin(t*Math.PI):0;
+  if(!drag&&!Clay.reduce&&!moving)figure.rotation.y+=.004;
   renderer.render(scene,cam);raf=requestAnimationFrame(loop)
  }
  function show(){
@@ -156,6 +160,7 @@ function setupGallery(){
   }
   draw();loop()
  }
+ $('act').onclick=()=>{start=performance.now()};
  $('collection').onclick=$('galleryBtn').onclick=show;
  $('closeGallery').onclick=()=>$('gallery').close();
  $('gallery').onclose=()=>cancelAnimationFrame(raf);
