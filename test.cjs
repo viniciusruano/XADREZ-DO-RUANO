@@ -1,0 +1,54 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const html=fs.readFileSync(process.argv[2]||'Brazilian-Core.html','utf8');
+const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(Boolean);
+const noop=()=>{},nodes={},classes=()=>{let a=new Set();return{add:k=>a.add(k),remove:k=>a.delete(k),contains:k=>a.has(k),toggle:noop}};
+const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
+const el=()=>({classList:classes(),style:{},getContext:()=>ctx,appendChild:noop,addEventListener:noop,insertAdjacentHTML:noop,clientWidth:428,clientHeight:428,value:'',close:noop});
+for(let m of html.matchAll(/\bid="([^"]+)"/g))nodes[m[1]]=el();
+const scope={assert,console,performance,matchMedia:()=>({matches:false}),location:{search:'',hash:''},URLSearchParams,document:{body:el(),createElement:el,getElementById:k=>nodes[k],querySelectorAll:()=>[],addEventListener:noop},devicePixelRatio:2,Path2D:class{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>scope.frame=f,setInterval:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,navigator:{}};
+scope.window=scope;vm.createContext(scope);
+scripts.forEach((s,i)=>{
+ vm.runInContext(s,scope,{filename:'script'+i});
+ if(!i)scope.THREE.WebGLRenderer=class{
+ shadowMap={};domElement=el();info={render:{},memory:{}};
+ setPixelRatio(){} setSize(){} render(scene,cam){scene.updateMatrixWorld();cam.updateMatrixWorld();scope.scene=scene}
+ }
+});
+vm.runInContext(`
+let time=0;
+const advance=(dt=50)=>frame(time+=dt);
+advance();assert.equal(T3.stats().pieces,32);
+function perft(s,d){return !d?1:legalMoves(s).reduce((a,m)=>a+perft(applyMove(s,m),d-1),0)}
+assert.equal(perft(initialState(),3),8902);
+function play(seq){let s=initialState();for(const u of seq.split(' ')){
+const m=legalMoves(s).find(x=>sqName(x.from)+sqName(x.to)===u);assert.ok(m,u);s=applyMove(s,m)}return s}
+let mate=play('f2f3 e7e5 g2g4 d8h4');assert(inCheck(mate)&&!legalMoves(mate).length);
+assert.equal(play('e2e4 a7a6 e4e5 d7d5 e5d6').bd[square('d5')],null);
+assert.equal(posKey(play('e2e4')),posKey({...play('e2e4'),ep:-1}));
+const initial=posKey(cur());
+Clay.lab=true;let count=0;
+for(const mode of ['casual','cinematic','competitive'])for(const variant of [0,1,2])
+for(const p of 'pnbrqk')for(const cap of ['','p','n','b','r','q']){
+ Clay.mode=mode;Clay.variant=variant;
+ const s=initialState();s.bd.fill(null);
+ const u=p==='p'&&cap?'e2d3':examples[p],f=square(u.slice(0,2)),to=square(u.slice(2));
+ s.bd[f]='w'+p;if(cap)s.bd[to]='b'+cap;
+ const m=pseudoMoves(s).find(x=>x.to===to);assert(m);
+ const n=applyMove(s,m);n.move=m;
+ T3.render(steps(m),n);advance();
+ for(let i=0;i<10;i++)advance(T3.duration/10);
+ advance(100);assert.equal(T3.stats().pieces,1);assert.equal(T3.stats().effects+T3.stats().tracks,0);
+ scene.traverse(o=>assert(o.matrixWorld.elements.every(Number.isFinite)));
+ count++;
+}
+for(const type of ['ep','K','Q','promo']){
+ $('special').value=type;$('special').onchange();$('speed').value='1';$('variant').value='1';$('promote').value='q';
+ preview();assert(T3.stats().tracks>0,type);advance();advance(3000);assert.equal(T3.stats().pieces,['K','Q'].includes(type)?2:1);
+}
+assert.equal(posKey(cur()),initial);
+Clay.lab=false;G.mode='local';$('startModal').classList.remove('on');
+for(const u of ['f2f3','e7e5','g2g4','d8h4']){assert(tryMove(square(u.slice(0,2)),square(u.slice(2))));advance();advance(3500)}
+assert.equal(G.over.win,'b');Clay.mode='casual';undo();assert(!G.over);
+G.mode='cpu';clock={w:.001,b:.001};stamp=-500;pauseUntil=0;tick();assert(G.over);
+console.log('OK',count,'cenas, perft 8902, mate, roques, en passant, promoção, desfazer, relógio');
+`,scope);

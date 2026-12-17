@@ -1,0 +1,16 @@
+{
+  "name": "brazilian-core",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "node dev.mjs",
+    "build": "node build.mjs",
+    "test": "node build.mjs && node test.cjs dist/index.html"
+  },
+  "dependencies": {
+    "three": "0.159.0"
+  },
+  "devDependencies": {
+    "vite": "^7.3.0"
+  }
+}
