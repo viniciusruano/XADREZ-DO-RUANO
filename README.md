@@ -9,3 +9,7 @@ Xadrez brasileiro em Three.js. Use Node 22.12+ ou Node 24. No Windows, abra Inic
 - A biblioteca Three.js r159 vem do npm. O modo online carrega PeerJS por CDN.
 
 Use dev para trabalho em andamento. Promova versões revisadas para main. O servidor local acompanha edições no disco. Para receber mudanças do GitHub, use git pull --ff-only na branch desejada. O site de testes privado é publicado separadamente.
+
+## Atualização ao vivo
+
+Com o Git e Node 24 instalados, clone a branch dev e abra Iniciar-Live.cmd. Mantenha a janela aberta. A cada 30 segundos o servidor consulta origin/dev. Só aplica avanços diretos em src e Markdown quando a árvore está limpa. Mudanças de infraestrutura exigem revisão manual. Iniciar-DEV.cmd mantém somente a recarga local. O endereço local é http://127.0.0.1:5173/. O teste em Node usa um renderizador simulado. A publicação privada para celular é separada.
