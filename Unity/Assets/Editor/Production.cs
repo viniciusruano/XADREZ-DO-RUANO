@@ -60,7 +60,7 @@ public static class Production {
   var go=new GameObject("XADREZIM");go.AddComponent<TableGame>().paint=Paint("FFFFFF");
   EditorSceneManager.SaveScene(scene,"Assets/Partida.unity");
   EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scene.path,true)};
-  PlayerSettings.productName="Xadrezim";PlayerSettings.companyName="Vinicius Ruano";PlayerSettings.bundleVersion="0.1.0";
+  PlayerSettings.productName="Xadrezim";PlayerSettings.companyName="Vinicius Ruano";PlayerSettings.bundleVersion="0.1.1";
   AssetDatabase.SaveAssets();
  }
  public static void Web(){
@@ -68,11 +68,18 @@ public static class Production {
   var result=BuildPipeline.BuildPlayer(new[]{"Assets/Partida.unity"},"Builds/Web",BuildTarget.WebGL,BuildOptions.Development);
   if(result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new System.Exception("Web build failed");
  }
+ public static void Player(){
+  Test();
+  PlayerSettings.bundleVersion="0.1.1";
+  var result=BuildPipeline.BuildPlayer(new[]{"Assets/Partida.unity"},"Builds/Windows/Xadrezim.exe",BuildTarget.StandaloneWindows64,BuildOptions.Development);
+  if(result.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new System.Exception("Build failed");
+ }
  public static void Build(){
   Prepare();
   var report=BuildPipeline.BuildPlayer(new[]{"Assets/Partida.unity"},"Builds/Windows/Xadrezim.exe",BuildTarget.StandaloneWindows64,BuildOptions.Development);
   if(report.summary.result!=UnityEditor.Build.Reporting.BuildResult.Succeeded)throw new System.Exception("Build failed");
  }
 }
+
 
 

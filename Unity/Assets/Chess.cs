@@ -4,6 +4,27 @@ public class Chess {
  public string board="RNBQKBNRPPPPPPPP................................pppppppprnbqkbnr";
  public bool white=true;
  int ep=-1;
+ public int HalfMoves {get; private set;}
+ public string PositionKey(){
+  int legalEp=-1;
+  if(ep>=0)for(int i=0;i<64;i++){
+   if(board[i]!=(white?'P':'p')||Math.Abs(i%8-ep%8)!=1)continue;
+   foreach(int dest in Legal(i))if(dest==ep)legalEp=ep;
+  }
+  return board+(white?"w":"b")+rights+":"+legalEp;
+ }
+ public bool Insufficient(){
+  int bishops=0,knights=0,colors=0;
+  for(int i=0;i<64;i++){
+   switch(char.ToUpperInvariant(board[i])){
+    case '.':case 'K':break;
+    case 'B':bishops++;colors|=1<<((i%8+i/8)%2);break;
+    case 'N':knights++;break;
+    default:return false;
+   }
+  }
+  return knights==0?colors!=3:knights==1&&bishops==0;
+ }
  string rights="KQkq";
  public bool Mine(int i)=>board[i]!='.' && char.IsUpper(board[i])==white;
  bool Reach(int a,int b,bool attack){
@@ -35,6 +56,7 @@ public class Chess {
  public Chess Apply(int a,int b,char promotion='Q'){
   var n=(Chess)MemberwiseClone();var t=board.ToCharArray();
   char p=char.ToUpperInvariant(t[a]);
+  n.HalfMoves=p=='P'||t[b]!='.'?0:HalfMoves+1;
   n.ep=p=='P'&&Math.Abs(a-b)==16?(a+b)/2:-1;
   if(p=='P'&&b==ep)t[a/8*8+b%8]='.';
   if(p=='P'&&(b<8||b>=56))t[a]=white?promotion:char.ToLowerInvariant(promotion);
