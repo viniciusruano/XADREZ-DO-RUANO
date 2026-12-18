@@ -1,5 +1,12 @@
 # Xadrezim Web
 
+## 0.4.0 · 18/12/2026
+
+- A sala com dois assentos substitui o PeerJS. D1 armazena a posição, histórico e revisão. O servidor verifica a identidade da vaga, o turno e as regras. Conflitos de revisão levam à sincronização. O código de seis dígitos não contém a chave de nenhum dos participantes.
+- O Estúdio tem 14 demonstrações. Foram acrescentadas cinco disputas entre peças de mesmo tipo e uma fuga da arara no xeque da onça. A coleção alterna os times amarelo e azul.
+- Seis exercícios de tática com dicas e revisão da partida lance a lance. O histórico original fica intacto.
+- Validação da versão hospedada com dois contextos de navegador sem login, e4 e e5, recarga e reentrada. Teste da API com mate em quatro meios-lances e revanche após dois aceites.
+
 ## 0.3.0 · 18/12/2026
 
 - O motoboy inclina a moto na curva, freia com a suspensão e atravessa os obstáculos no caminho do cavalo. A pista tem faixas e usa uma única malha reaproveitada. A saída e a frenagem levantam poeira.

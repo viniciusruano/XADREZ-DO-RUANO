@@ -179,7 +179,7 @@ function svgRei(t) {
 }
 
 const PIECE_SVG = { p: svgPeao, r: svgTorre, b: svgBispo, n: svgCavalo, q: svgRainha, k: svgRei };
-const PIECE_NOME = { k: 'Rei · Arara-azul', q: 'Rainha · Onça-pintada', b: 'Bispo · Espada-de-são-jorge', n: 'Cavalo · Motoboy', r: 'Torre · Filtro de barro', p: 'Peão · Caramelo' };
+const PIECE_NOME = { k: 'Rei · Arara', q: 'Rainha · Onça-pintada', b: 'Bispo · Espada-de-são-jorge', n: 'Cavalo · Motoboy', r: 'Torre · Filtro de barro', p: 'Peão · Caramelo' };
 
 function buildPieceDefs() {
   let s = '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>';

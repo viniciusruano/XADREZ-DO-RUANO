@@ -5,16 +5,14 @@ const lib=existsSync('src/three.min.js')?read('three.min.js'):readFileSync('node
 for(const [id,file] of Object.entries({STYLE:'style.css',THREE_JS:null,PIECES_JS:'pieces.js',BOARD3D_JS:'board3d.js',DIRECTOR:'director.js',ENTREGA:'entrega.js',ENGINE_JS:'engine.js',SHOWCASE:'showcase.js',UI:'ui.js',APP_JS:'app.js'})){
  page=page.replace('/*'+id+'*/',()=>file?read(file):lib)
 }
+page=page.replace('/*ROOMS*/',()=>read('rooms.js')+'\n'+read('study.js'))
 page=page.replace('<!--PANEL-->',()=>read('panel.html')).replace('/*OPTIONS*/',"const Clay={mode:'casual',variant:0,speed:1,lab:false,fx:true,audio:true,cine:true,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches,haptic:false};")
 for(const [family,weight] of [['fraunces',900],['nunito-sans',500],['nunito-sans',800]]){
  const font=readFileSync('src/fonts/'+family+'-latin-'+weight+'-normal.woff2')
  page=page.replace('FONT_'+family+'_'+weight,font.toString('base64'))
 }
 for(const family of ['fraunces','nunito-sans'])page=page.replace('</body>',()=>'<template hidden>'+read('fonts/'+family+'-LICENSE.txt')+'</template></body>')
-const peer=readFileSync('node_modules/peerjs/dist/peerjs.min.js','utf8').split('//# sourceMappingURL')[0]
-const peerLicense=readFileSync('node_modules/peerjs/LICENSE','utf8')
 const threeLicense=readFileSync('node_modules/three/LICENSE','utf8')
-page=page.replace('/*PEER_LIB*/',()=> '/*! '+peerLicense+' */\n'+peer)
 page=page.replace('</body>',()=>'<template hidden>'+threeLicense+'</template></body>')
 const assets={},parts=JSON.parse(read('parts.json'))
 for(const k of 'pnbrqk'){
@@ -31,3 +29,7 @@ for(const k of 'pnbrqk'){
 page=page.replace('/*ART_DATA*/',()=>JSON.stringify(assets))
 mkdirSync('dist',{recursive:true})
 writeFileSync('dist/index.html',page)
+
+mkdirSync('dist/server',{recursive:true})
+const service=readFileSync('server/rooms.mjs','utf8')
+writeFileSync('dist/server/index.js','const GAME='+JSON.stringify(page)+';\n'+read('engine.js')+'\n'+service)

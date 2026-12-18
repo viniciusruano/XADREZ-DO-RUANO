@@ -1,7 +1,7 @@
 // ===== Interface do jogo =====
 const $ = id => document.getElementById(id);
-const TEAM_NAME = { w: 'Amarelo', b: 'Turquesa' };
-const TEAM_COL = { w: '#F2C230', b: '#15cfc3' };
+const TEAM_NAME = { w: 'Amarelo', b: 'Azul' };
+const TEAM_COL = { w: '#F2C230', b: '#2478ff' };
 const NOME_CURTO = { k: 'Rei', q: 'Rainha', r: 'Torre', b: 'Bispo', n: 'Cavalo', p: 'Peão' };
 const useSvg = (code, cls = '') => Clay.classic?
  `<span class="classicIcon" aria-hidden="true">${'♙♘♗♖♕♔♟♞♝♜♛♚'['pnbrqk'.indexOf(code[1])+(code[0]==='w'?0:6)]}</span>`:`<svg viewBox="0 0 100 100" class="${cls}"><use href="#P${code}"/></svg>`;
@@ -30,7 +30,7 @@ function renderSide() {
     txt = 'Vez do ' + TEAM_NAME[st.turn];
     if (G.mode === 'online') txt = st.turn === G.human ? 'Sua vez (' + TEAM_NAME[st.turn] + ')' : 'Vez do amigo (' + TEAM_NAME[st.turn] + ')';
     if (G.mode === 'cpu') txt = st.turn === G.human ? 'Sua vez (' + TEAM_NAME[st.turn] + ')' : 'Vez do computador (' + TEAM_NAME[st.turn] + ')';
-    sub = (!G.conn?.open || waitingSync) && G.mode === 'online' ? (G.human === 'w' ? 'Aguardando seu amigo entrar…' : 'Sem conexão com a sala.') : inCheck(st) ? (Clay.classic?'Xeque! Proteja o rei.':'Xeque! Proteja o rei arara.') : (G.moves.length ? 'Lance ' + st.full : 'Toque em uma peça para começar.');
+    sub = (!G.conn?.open || waitingSync) && G.mode === 'online' ? (G.conn ? 'Reconectando…' : 'Sala expirada. Abra o menu para jogar de novo.') : inCheck(st) ? (Clay.classic?'Xeque! Proteja o rei.':'Xeque! Proteja o rei arara.') : (G.moves.length ? 'Lance ' + st.full : 'Toque em uma peça para começar.');
   }
   if(G.sel>=0 && !G.over && !inCheck(st)){
     const k=st.bd[G.sel]?.[1];
@@ -45,7 +45,7 @@ function renderSide() {
   rb.style.display = G.mode === 'online' && G.room ? '' : 'none';
   if (G.mode === 'online' && G.room) {
     rb.innerHTML = 'Sala ' + G.room + '. ' + 'Você joga com ' + TEAM_NAME[G.human] + '.' + '<div class="row" style="margin-top:6px"><button class="btn" id="roomCopy">Copiar link</button></div>';
-    if (G.human === 'b' && !G.conn) {
+    if (!G.conn) {
       $('roomCopy').textContent = 'Reconectar';
       $('roomCopy').onclick = () => joinGame(G.room);
     } else $('roomCopy').onclick = () => copyLink(G.room);
@@ -206,7 +206,7 @@ $('endNew').onclick = () => {
   if (!G.over || !G.conn?.open || rematchMine) return;
   rematchMine=true;
   G.conn.send({t:'again',ply:G.moves.length});
-  if (rematchTheirs) newGame(); else showEnd();
+  showEnd();
 };
 $('endClose').onclick = () => $('endModal').classList.remove('on');
 $('undoBtn').onclick = undo;
@@ -217,12 +217,12 @@ $('goSolo').onclick = () => showStart('startSolo');
 $('goMulti').onclick = () => showStart('startMulti');
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => showStart('startHome'));
 $('soloGo').onclick = () => {
-  destroyPeer();
+  leaveRoom();
   G.mode = 'cpu'; G.human = $('sideSel').value; G.level = +$('lvlSel').value; G.flipped = G.human === 'b';
   $('startModal').classList.remove('on'); newGame();
 };
 $('localGo').onclick=()=>{
-  destroyPeer();G.mode='local';G.human='w';G.flipped=false;
+  leaveRoom();G.mode='local';G.human='w';G.flipped=false;
   $('startModal').classList.remove('on');newGame()
 };
 $('mp1Go').onclick = () => hostGame();
@@ -289,7 +289,7 @@ function load() {
 
 // ---------- legenda ----------
 function legend() {
-  const info = [['k', 'Rei', 'Arara-azul'], ['q', 'Rainha', 'Onça-pintada'], ['b', 'Bispo', 'Espada-de-são-jorge'],
+  const info = [['k', 'Rei', 'Arara'], ['q', 'Rainha', 'Onça-pintada'], ['b', 'Bispo', 'Espada-de-são-jorge'],
     ['n', 'Cavalo', 'Motoboy'], ['r', 'Torre', 'Filtro de barro'], ['p', 'Peão', 'Caramelo']];
   $('legend').innerHTML = info.map(([k, a, b]) => `<figure>${useSvg('w' + k)}<b>${a}</b>${Clay.classic?'':b}</figure>`).join('');
 }
@@ -297,6 +297,7 @@ function legend() {
 
 // ---------- menu inicial ----------
 function showStart(view) {
+  stopLobby();
   $('startModal').classList.add('on');
   $('startModal').classList.toggle('choosing',view!=='startHome');
   $('resume').hidden=!Clay.started&&G.moves.length===0&&G.mode==='cpu'&&!G.thinking;
@@ -304,9 +305,8 @@ function showStart(view) {
   for (const id of ['startHome', 'startSolo', 'startMulti']) $(id).style.display = id === view ? '' : 'none';
 }
 
-// ---------- multiplayer por link (PeerJS / WebRTC) ----------
-let peer = null, waitingSync=false, rematchMine=false, rematchTheirs=false;
-const ROOM_PREFIX = 'xadrez-br-';
+// ---------- Salas online ----------
+let waitingSync=false, rematchMine=false, rematchTheirs=false;
 const linkFor = code => location.href.split(/[?#]/)[0] + '?sala=' + code + (Clay.classic?'&tema=classico':'');
 function parseCode(t) {
   t = (t || '').trim();
@@ -316,11 +316,12 @@ function parseCode(t) {
 function copyLink(code) {
   shareLink(linkFor(code),$('roomCopy')||$('mp1Copy'));
 }
-function destroyPeer() {
+function leaveRoom() {
+  stopLobby();
   waitingSync=rematchMine=rematchTheirs=false;
   try { if (G.conn) G.conn.close(); } catch (e) { }
-  try { if (peer) peer.destroy(); } catch (e) { }
-  G.conn = null; G.room = null; peer = null;
+
+  G.conn = null; G.room = null;
 }
 function sendState() {
   if (G.conn && G.conn.open) G.conn.send({ t: 'full', mv: G.moves.map(m => [m.from, m.to, m.promo || '']) });
@@ -329,7 +330,7 @@ function sendState() {
 // one legal reply to the exact position shared by the two boards.
 function applyRemote(list) {
   if(G.mode!=='online'||!Array.isArray(list))return false;
-  const joining=waitingSync&&G.human==='b'&&!G.moves.length;
+  const joining=waitingSync&&!G.moves.length;
   if(!joining && (G.over||cur().turn===G.human||list.length!==G.moves.length+1))return false;
   if(!joining && !G.moves.every((m,i)=>{
     const packet=list[i];
@@ -373,67 +374,12 @@ function wire(c) {
   };
   c.on('error',lost);c.on('close',lost);
 }
-function hostGame(tries = 0) {
-  if (typeof Peer === 'undefined') { $('mp1Box').textContent = 'O multiplayer precisa de internet. Confira a conexão e recarregue a página.'; return; }
-  destroyPeer();
-  const code = Math.random().toString(36).slice(2, 8);
-  G.mode = 'online'; G.human = 'w'; G.flipped = false; G.room = code;
-  newGame();
-  $('mp1Box').textContent = 'Criando sala…';
-  let opened = false;
-  const me = peer = new Peer(ROOM_PREFIX + code);
-  peer.on('open', () => {
-    if(peer!==me)return;
-    opened = true;
-    $('mp1Box').innerHTML = 'Mande este link para o seu amigo:<br><input readonly id="mp1Link" value="' + linkFor(code) + '" style="width:100%;margin:6px 0;border:2px solid #2A1A10;border-radius:8px;padding:5px;font:inherit"><div class="row"><button class="btn amar" id="mp1Copy">Copiar link</button><span>Aguardando seu amigo…</span></div>';
-    $('mp1Copy').onclick = () => { copyLink(code); };
-    renderSide();
-  });
-  peer.on('connection', c => {
-    if (peer!==me||G.conn) { c.close(); return; }
-    G.conn = c; wire(c);
-    c.on('open', () => {
-      if (G.conn!==c)return;
-      sendState();
-      $('startModal').classList.remove('on');
-      renderSide();
-    });
-  });
-  peer.on('disconnected', () => { try { if (peer === me && !me.destroyed) me.reconnect(); } catch (e) { } });
-  peer.on('error', err => {
-    if (peer !== me) return;
-    if (err.type === 'peer-unavailable') return; // erro de outro par, não da sala
-    if (!opened && tries < 3) { setTimeout(() => { if(peer===me)hostGame(tries + 1) }, 600); return; }
-    if (opened) return; // sala já criada: o que acontecer depois é tratado pela conexão
-    $('mp1Box').textContent = 'Não foi possível criar a sala (' + err.type + '). Tente de novo.';
-  });
-}
-function joinGame(code) {
-  if (!code) { $('mp2Box').textContent = 'Cole o link ou o código da sala.'; return; }
-  if (typeof Peer === 'undefined') { $('mp2Box').textContent = 'O multiplayer precisa de internet. Confira a conexão e recarregue a página.'; return; }
-  destroyPeer();
-  G.mode = 'online'; G.human = 'b'; G.flipped = true; G.room = code;
-  newGame();
-  $('mp2Box').textContent = 'Entrando na sala…';
-  waitingSync=true;
-  const me=peer = new Peer();
-  peer.on('open', () => {
-    if(peer!==me)return;
-    const c = peer.connect(ROOM_PREFIX + code, { reliable: true });
-    G.conn = c; wire(c);
-    c.on('open', () => { if(G.conn!==c)return; $('startModal').classList.remove('on'); renderSide(); });
-  });
-  peer.on('error', err => {
-    if(peer!==me||G.conn?.open)return;
-    G.conn = null; $('mp2Box').textContent = 'Não encontrei essa sala (' + err.type + '). Confira o link com seu amigo.'; renderSide();
-  });
-}
-
+/*ROOMS*/
 // ---------- início ----------
 document.body.insertAdjacentHTML('afterbegin', buildPieceDefs());
 boot(); drawTiles(); legend(); load(); syncControls(); drawCoords(); render();setupShowcase();
 const salaQS = new URLSearchParams(location.search).get('sala');
-if (salaQS) { showStart('startMulti'); $('mp2Code').value = salaQS; window.addEventListener('load',()=>joinGame(parseCode(salaQS))); }
+if (salaQS) { showStart('startMulti'); $('mp2Code').value = parseCode(salaQS); }
 else showStart('startHome');
 function openFromHash(){
  const demo=sceneLinks[location.hash];

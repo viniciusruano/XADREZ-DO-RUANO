@@ -7,7 +7,7 @@
 <meta name="description" content="Xadrez online em 3D com peças de barro popular brasileiro: arara-azul, onça-pintada, espada-de-são-jorge, motoboy, filtro de barro e caramelo.">
 <meta name="theme-color" content="#0a243d">
 <style>
-:root{--bg:#F4E3BF;--ink:#2A1A10;--card:#FFF6E3;--terra:#C2643A;--amar:#F2C230;--verde:#15cfc3;--vesc:#1F5E33;--creme:#F3E6C6}
+:root{--bg:#F4E3BF;--ink:#2A1A10;--card:#FFF6E3;--terra:#C2643A;--amar:#F2C230;--verde:#2478ff;--vesc:#1F5E33;--creme:#F3E6C6}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;
@@ -104,7 +104,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
 <!--PANEL-->
 <div class="wrap">
  <header><button id="back" aria-label="Voltar ao menu">‹</button>
-  <div class="flag"><i style="background:#F2C230"></i><i style="background:#15cfc3"></i><i style="background:#C2643A"></i></div>
+  <div class="flag"><i style="background:#F2C230"></i><i style="background:#2478ff"></i><i style="background:#C2643A"></i></div>
   <h1>Xadre<span>zim</span></h1>
   <div class="sub">Coleção Brazilian Core</div>
  <button id="config" aria-label="Configurações">⚙</button></header>
@@ -136,12 +136,12 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
   <div class="card">
    <div class="capRow"><span class="tok" style="background:#F2C230"></span><b>Amarelo capturou</b></div>
    <div class="caps" id="capW"></div>
-   <div class="capRow" style="margin-top:6px"><span class="tok" style="background:#15cfc3"></span><b>Turquesa capturou</b></div>
+   <div class="capRow" style="margin-top:6px"><span class="tok" style="background:#2478ff"></span><b>Azul capturou</b></div>
    <div class="caps" id="capB"></div>
   </div>
 
   <div class="card notation">
-   <h3>Lances</h3>
+   <button class="btn" id="reviewMoves" style="float:right">Revisar</button><h3>Lances</h3>
    <div class="moves" id="moves"></div>
    <div class="keys">Notação: R rei · D rainha · T torre · B bispo · C cavalo</div>
   </div>
@@ -153,15 +153,21 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
 </div>
 
 <dialog id="gallery"><button id="closeGallery" aria-label="Fechar" style="float:right">×</button>
-<small>BRAZILIAN CORE</small><h2 id="pieceName"></h2><div id="viewer"></div>
+<button class="btn" id="teamSwap">Ver time azul</button><h2 id="pieceName"></h2><div id="viewer"></div>
 <div class="row"><button id="prevPiece" aria-label="Anterior">‹</button><strong id="role"></strong><button id="nextPiece" aria-label="Próxima">›</button></div>
 <p id="how"></p><button id="act" class="btn terra">Ver animação</button> <button id="shareGame">Compartilhar jogo</button><div id="feedback" role="status"></div></dialog>
+<dialog id="study" aria-labelledby="studyTitle">
+<button id="studyClose" aria-label="Fechar" style="float:right">×</button>
+<small id="studyLabel"></small><h2 id="studyTitle"></h2>
+<div id="miniBoard"></div><p id="why" aria-live="polite"></p>
+<div class="row"><button id="backStep">Anterior</button><button id="hintStep" class="amar">Dica</button><button class="terra" id="forward">Próximo</button></div>
+</dialog>
 <!--LOBBY-->
 
  <div id="startSolo" class="choice" style="display:none"><h2>Jogar solo</h2><div class="sub" id="firstMove">O Amarelo começa.</div>
   <div class="row" style="gap:10px">
    <div style="flex:1"><label class="lbl" style="margin-top:0">Você joga com</label>
-    <select id="sideSel"><option value="w">Amarelo</option><option value="b">Turquesa</option></select></div>
+    <select id="sideSel"><option value="w">Amarelo</option><option value="b">Azul</option></select></div>
    <div style="flex:1"><label class="lbl" style="margin-top:0">Nível</label>
     <select id="lvlSel"><option value="0">Iniciante</option><option value="1">Casual</option><option value="2" selected>Intermediário</option><option value="3">Avançado</option></select></div>
   </div>
@@ -171,21 +177,21 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
   </div>
  </div>
 
- <div id="startMulti" class="choice" style="display:none"><h2>Jogar com amigos</h2><button id="localGo" class="btn terra">Dois neste aparelho</button><h3>Por link</h3>
+ <div id="startMulti" class="choice" style="display:none"><h2>Jogar com amigos</h2><button id="localGo" class="btn terra">Dois neste aparelho</button><h3>Sala online</h3>
   <div class="card" style="box-shadow:3px 3px 0 var(--ink);margin-bottom:12px">
    <b style="font-size:17px">1 · Sou o jogador 1</b>
-   <div class="sub" id="inviteFirst">Crie uma sala e envie o link. Você joga de Amarelo.</div>
+   <div class="sub" id="inviteFirst">Crie a sala e diga os seis números. Você joga de Amarelo.</div>
    <div class="row" style="margin-top:8px"><button class="btn terra" id="mp1Go">Criar sala</button></div>
-   <div id="mp1Box" class="sub" style="margin-top:8px"></div>
+   <div id="mp1Box" role="status" class="sub" style="margin-top:8px"></div>
   </div>
   <div class="card" style="box-shadow:3px 3px 0 var(--ink)">
    <b style="font-size:17px">2 · Sou o jogador 2</b>
-   <div class="sub" id="inviteSecond">Entre pelo link ou código. Você joga de Turquesa.</div>
+   <div class="sub" id="inviteSecond">Digite o código do jogador 1. Você joga de Azul.</div>
    <div class="row" style="margin-top:8px">
-    <input id="mp2Code" placeholder="Cole o link ou o código" style="flex:1;min-width:160px;border:2.5px solid var(--ink);border-radius:9px;padding:7px;font:inherit">
+    <input id="mp2Code" inputmode="numeric" autocomplete="off" aria-label="Código da sala" placeholder="000 000" style="flex:1;min-width:160px;border:2.5px solid var(--ink);border-radius:9px;padding:7px;font:inherit">
     <button class="btn amar" id="mp2Go">Entrar</button>
    </div>
-   <div id="mp2Box" class="sub" style="margin-top:8px"></div>
+   <div id="mp2Box" role="status" class="sub" style="margin-top:8px"></div>
   </div>
   <div class="row" style="justify-content:center"><button class="btn" data-back>Voltar</button></div>
  </div>
@@ -207,7 +213,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
  </div>
 </div></div>
 
-<script id="peerlib">/*PEER_LIB*/</script>
+
 <script>
 /*THREE_JS*/
 </script>

@@ -56,7 +56,7 @@ function tone(notes,d,type){
 const names={n:'Motoboy',p:'Caramelo',b:'Espada-de-são-jorge',r:'Filtro de barro',q:'Onça',k:'Arara'};
 const examples={n:'b1c3',p:'e2e4',b:'c1g5',r:'a1a6',q:'d1h5',k:'e1e2',K:'e1g1',Q:'e1c1',ep:'e5d6',promo:'e7e8'};
 const square=s=>/^[a-h][1-8]$/.test(s)?(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]):-1;
-const sceneLinks={'#entrega':'ride','#petisco':'bone','#bolinha':'ball','#encomenda':'box','#perseguicao':'dog'};
+const sceneLinks={'#duelo':'duel','#racha':'race','#folhas':'leaves','#bote':'pounce','#fontes':'jets','#pintas':'spots','#entrega':'ride','#petisco':'bone','#bolinha':'ball','#encomenda':'box','#perseguicao':'dog'};
 let beforeStudio;
 function openLab(demo){
  if(G.mode==='online'||G.thinking||Clay.lab)return;
@@ -83,11 +83,12 @@ function preview(){
  const m=pseudoMoves(s).find(m=>m.from===from&&m.to===to&&(!m.promo||m.promo===$('promote').value));
  if(!m||type==='ep'&&!m.ep||type==='promo'&&!m.promo||['K','Q'].includes(type)&&m.castle!==type){$('note').textContent='Movimento incompatível. Ajuste as casas ou o alvo.';return}
  const n=applyMove(s,m);n.move=m;
+ if($('demo').value==='pounce')n.bd[square('g7')]='bk';
  if($('demo').value==='ride'&&p==='n')for(const sq of [17,25,33,35,36,43])if(!n.bd[sq]&&sq!==from)n.bd[sq]='bp';
  if($('demo').value==='check'&&p==='p'&&to===35)n.bd[26]='bk';
  Clay.variant=+$('variant').value;Clay.speed=+$('speed').value;
  T3.render(steps(m),n);
- $('note').textContent=(p==='n'&&c==='p'?['Petisco na calçada','Vai buscar a bola!','Encomenda surpresa'][Clay.variant]:c?T3.catalog.encounters[p]['pnbrq'.indexOf(c)]:T3.catalog.moveset[p][Clay.variant])+' · '+names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
+ $('note').textContent=($('demo').value==='pounce'?'Bote e fuga da arara':p==='n'&&c==='p'?['Petisco na calçada','Vai buscar a bola!','Encomenda surpresa'][Clay.variant]:c?T3.catalog.encounters[p]['pnbrq'.indexOf(c)]:T3.catalog.moveset[p][Clay.variant])+' · '+names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
  if($('repeat').checked&&!Clay.reduce)timer=setTimeout(preview,T3.duration+540)
 }
 function boot(){
@@ -96,7 +97,7 @@ function boot(){
  $('theme').onclick=()=>{const u=new URL(location.href);u.hash='';if(Clay.classic)u.searchParams.delete('tema');else u.searchParams.set('tema','classico');location.href=u.href};
  if(Clay.classic){
  $('firstMove').textContent='O Marfim começa.';
- $('inviteFirst').textContent='Crie uma sala e envie o link. Você joga de Marfim.';
+ $('inviteFirst').textContent='Crie a sala e diga os seis números. Você joga de Marfim.';
  $('inviteSecond').textContent='Entre pelo link ou código. Você joga de Grafite.';
  $('directLab').hidden=true;$('labOpen').hidden=true;TEAM_NAME.w='Marfim';TEAM_NAME.b='Grafite';TEAM_COL.w='#ffefcf';TEAM_COL.b='#343741';
  $('collection').hidden=$('galleryBtn').hidden=true;$('sideSel').innerHTML='<option value="w">Marfim</option><option value="b">Grafite</option>'}
@@ -113,7 +114,7 @@ function boot(){
    document.body.classList.remove('lab');$('studio').hidden=true;render();if(prior)showStart('startHome');stamp=performance.now()};
  $('demo').onchange=()=>{
    const type=$('demo').value;
-   const item={bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
+   const item={duel:['p','d4e5','p'],race:['n','c3d5','n'],leaves:['b','b2g7','b'],pounce:['q','a1f6',''],jets:['r','a1a6','r'],spots:['q','a1f6','q'],bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
    if(!item)return;
    if(Clay.lab&&sceneLinks[location.hash]){
      const fragment=Object.keys(sceneLinks).find(hash=>sceneLinks[hash]===type);
@@ -188,7 +189,7 @@ function setupGallery(){
  function draw(){
   start=-1;const k='pnbrqk'[idx];
   if(figure)scene.remove(figure);
-  figure=T3.figure(team+k);scene.add(figure);
+  $('teamSwap').textContent=team==='w'?'Ver time azul':'Ver time amarelo';figure=T3.figure(team+k);scene.add(figure);
   figure.rotation.y=k==='n'?1.14:k==='p'?-.37:-.24;
   $('act').hidden=!'pnbrqk'.includes(k)||Clay.reduce;$('pieceName').textContent=names[k];$('role').textContent=NOME_CURTO[k];
   $('how').textContent=guide[k];
@@ -224,6 +225,7 @@ function setupGallery(){
  $('act').onclick=()=>{start=performance.now()};
  $('collection').onclick=$('galleryBtn').onclick=()=>{team='w';idx=0;show()};
  $('closeLook').onclick=()=>{team=cur().bd[G.sel]?.[0]||'w';idx=Math.max(0,'pnbrqk'.indexOf(cur().bd[G.sel]?.[1]||'p'));show()};
+ $('teamSwap').onclick=()=>{team=opp(team);draw()};
  $('closeGallery').onclick=()=>$('gallery').close();
  $('gallery').onclose=()=>cancelAnimationFrame(raf);
  $('prevPiece').onclick=()=>{idx=(idx+5)%6;draw()};

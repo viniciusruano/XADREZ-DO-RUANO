@@ -196,3 +196,50 @@ function encounter(victim,m,v,p){
   }
  }
 }
+
+// Both figures use the same clock and local axes, even with a flipped board.
+function rival(victim,m,v,p){
+ const k=m.cap[1],g=victim.children[0],dir=p.clone().sub(sqPos(m.from)).normalize(),side=sideOf(dir);
+ const sign=v===1?-1:1,particles=new THREE.Group(),dog=k==='p',bike=k==='n';
+ const color={p:'#edbd83',n:'#ffbe35',b:'#87c447',r:'#4acaff',q:'#fdb831'}[k];
+ for(let i=0;i<12;i++)particles.add(S(.048,i%3?color:'#fff0c7',0,0,0,dog?2:1,k==='r'?2:1,dog?1.7:.7));
+ fx.add(particles);victim.userData.riding=true;
+ let start=false,finish=false;
+ return t=>{
+  const u=beat(t,.25,.79),exit=beat(t,.64,.95),pulse=bell(t,.25,.9),angle=sign*Math.PI*2*u;
+  pose(g,k,t,beat(t,.07,.98),0,false,v);
+  const r=rigs.get(g);
+  victim.position.copy(p);g.rotation.order='YXZ';
+  g.rotation.y=heading(dir)+Math.PI;
+  if(dog){
+   victim.position.addScaledVector(dir,(-.27+.37*Math.cos(angle))*beat(t,.08,.25))
+    .addScaledVector(side,-.36*Math.sin(angle)+sign*.74*exit);
+   victim.position.y+=.22*pulse*Math.cos(t*22)**2;
+   g.rotation.y+=angle+sign*1.5*exit;
+   r.tail.rotation.y=.94*Math.sin(42*t);
+   r.earL.rotation.z-=.57*pulse;r.earR.rotation.z+=.57*pulse;
+   r.head.rotation.z=.25*Math.sin(t*32)*pulse;
+  }else if(bike){
+   const drift=beat(t,.28,.81),lean=bell(t,.35,.88);
+   victim.position.addScaledVector(side,-sign*(.49*drift+.34*exit)).addScaledVector(dir,-.72*exit);
+   g.rotation.y+=sign*(.68*lean+Math.PI*drift);
+   g.rotation.z=-.48*sign*lean;
+   r.helmet.rotation.y=sign*.84*lean;r.bag.rotation.z=.31*sign*lean;
+  }else{
+   victim.position.addScaledVector(dir,.21*pulse+.53*exit);
+   g.rotation.z=sign*.38*exit+Math.sin(t*25)*.09*pulse;
+   if(k==='b')for(let j=1;j<=5;j++)r['leaf'+j].rotation.x+=.55*pulse*Math.cos(26*t+j*.45);
+   if(k==='r')r.lid.position.y+=.26*pulse;
+   if(k==='q'){r.pawR.rotation.x-=.65*pulse;victim.position.y+=.26*bell(t,.31,.61)}
+  }
+  if(!start&&t>.26){start=true;if(dog)bark();else tone(bike?[186,280]:[550,680],.064,'triangle')}
+  if(!finish&&t>.68){finish=true;if(dog)bark();else tone(bike?[490,392]:[850,610],.07,'triangle')}
+  particles.children.forEach((o,i)=>{
+   const phase=i*Math.PI/6+angle,amp=bell(t,.23+.015*i,.8+.012*i),water=k==='r';
+   o.position.copy(p).addScaledVector(dir,-.23+.58*Math.cos(phase)*amp).addScaledVector(side,.53*Math.sin(phase)*amp);
+   o.position.y+=.18+(water?1.18:dog?.42:.68)*amp*(.7+.13*(i%4));
+   o.scale.setScalar(amp*(dog?1.42:.87));o.rotation.z=phase;
+  });
+  victim.scale.setScalar(Math.max(.001,1-beat(t,.74,.94)));
+ }
+}

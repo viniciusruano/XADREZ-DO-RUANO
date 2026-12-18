@@ -9,7 +9,7 @@ const T3 = {};
     jacket: '#3B3B3F', ocre: '#D9902F', ocreL: '#F6DDA8', bark: '#7A4424', barkL: '#A9663A',
     blue: '#164BA5', blueD: '#16307E', branch: '#B5582F', yellow: '#F5CE2E', grey: '#8A8A90'
   };
-  const TEAM3 = { w: { c: '#FFC928', l: '#FFE58A' }, b: { c: '#15CFC3', l: '#96FAF4' } };
+  const TEAM3 = { w: { c: '#FFC928', l: '#FFE58A' }, b: { c: '#2478ff', l: '#a7ddff' } };
 
   // ---------- ajudantes de modelagem ----------
   const mats = {};
@@ -217,20 +217,26 @@ const T3 = {};
   function makePiece(code) {
     if (!proto[code]) {
       const g = Clay.classic?classicPiece(code):sculpture(code) || BUILD[code[1]](TEAM3[code[0]]);
-      // Use the colored bands and a cool secondary glaze without erasing the painting.
-      if(!Clay.classic&&code[0]==='b')g.traverse(m=>{
-       if(!m.material?.vertexColors)return;
-       const original=m.material;
-       m.material=original.clone();m.material.onBeforeCompile=original.onBeforeCompile;
-       m.material.customProgramCacheKey=original.customProgramCacheKey;
-       m.material.color.set('#c2e9ff');
-       if(code==='bn'||code==='bp'){
-         const geo=m.geometry=m.geometry.clone(),colors=geo.attributes.color;
-         for(let j=0;j<colors.count;j++){
-          const r=colors.getX(j),g=colors.getY(j),b=colors.getZ(j);
-          if(code==='bn'&&r>.16&&r>4*g&&g>b)colors.setXYZ(j,.025*r,.55*r,.65*r);
-          if(code==='bp'&&geo.attributes.sculpture.getW(j)===4)colors.setXYZ(j,.012*r,.76*r,.68*r);
-         }
+      // Repaint the animated mesh before baking its low draw-call resting copy.
+      if(!Clay.classic)g.traverse(m=>{
+       if(!m.material?.vertexColors||!m.geometry.attributes.sculpture)return;
+       const blue=code[0]==='b',k=code[1];
+       const geo=m.geometry=m.geometry.clone(),colors=geo.attributes.color;
+       for(let j=0;j<colors.count;j++){
+        const r=colors.getX(j),green=colors.getY(j),b=colors.getZ(j),zone=geo.attributes.sculpture.getW(j);
+        const paint=(x,y,z)=>colors.setXYZ(j,x,y,z);
+        if(k==='k'&&!blue&&b>.045&&b>1.45*r&&b>1.14*green)
+          paint(Math.min(1,b*1.9),.83*b+green*.32,.028*b);
+        if(k==='p'&&zone===4)paint(...(blue?[.012,.145,.96]:[1,.57,.025]));
+        else if(k==='n'&&(zone===6||r>.16&&r>4*green&&green>b))
+          paint(...(blue?[.018*r,.23*r,1.22*r]:[r,.52*r,.018*r]));
+        else if(blue){
+         if(k==='p'&&r>green*1.2)paint(r*.44,green*.39,.78*b);
+         if(k==='q'&&(zone===1||zone===3))paint(r*.72,r*.77,r*.86);
+         if(k==='b'&&green>r)paint(r*.42,green*.89,green*.68);
+         if((k==='b'||k==='r'||k==='q'&&!zone)&&r>.14&&r>green*1.55)
+           paint(.045*r,.29*r,.91*r);
+        }
        }
       });
       g.scale.setScalar(1.14);

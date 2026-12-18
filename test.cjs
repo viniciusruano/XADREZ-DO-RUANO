@@ -58,7 +58,7 @@ for(const type of ['ep','K','Q','promo']){
  $('special').value=type;$('special').onchange();$('speed').value='1';$('variant').value='1';$('promote').value='q';
  preview();assert(T3.stats().tracks>0,type);advance();advance(3000);assert.equal(T3.stats().pieces,['K','Q'].includes(type)?2:1);
 }
-for(const id of ['ride','bone','ball','box','dog','check','hunt','water']){
+for(const id of ['duel','race','leaves','pounce','jets','spots','ride','bone','ball','box','dog','check','hunt','water']){
  $('demo').value=id;$('demo').onchange();preview();assert(T3.stats().tracks>0,id);advance();
  for(let j=0;j<20;j++)advance(T3.duration/19);
  assert.equal(T3.stats().tracks,0);assert.equal(T3.stats().effects,0)
@@ -93,6 +93,15 @@ for(const level of [0,1,2,3]){
  const st=initialState(),m=bestMove(st,level);
  assert(legalMoves(st).some(x=>x.from===m.from&&x.to===m.to));
 }
+for(const [i,l] of lessons.entries()){
+ const pos=lessonBoard(i),target=l[2];
+ assert(!inCheck(pos,'b'));
+ const answer=legalMoves(pos).find(m=>sqName(m.from)+sqName(m.to)===target);
+ assert(answer,l[0]);const after=applyMove(pos,answer);
+ if(i===5)assert(inCheck(after)&&!legalMoves(after).length);
+ if(i===4)assert(inCheck(after)&&attacked(after.bd,square('f4'),'w'));
+}
+console.log('OK treino');
 const bits=uci=>[square(uci.slice(0,2)),square(uci.slice(2)),''];
 const packets=['f2f3','e7e5','g2g4','d8h4'].map(bits);
 G.mode='online';G.human='b';newGame();waitingSync=true;
@@ -119,4 +128,4 @@ console.log('OK',count,'cenas, perft 8902, mate, roques, en passant, promoção,
 const other={...scope,location:{search:'?tema=classico',hash:''},requestAnimationFrame:f=>other.frame=f};
 delete other.THREE;other.window=other;vm.createContext(other);
 scripts.forEach((s,i)=>{vm.runInContext(s,other);if(!i)other.THREE.WebGLRenderer=scope.THREE.WebGLRenderer});
-other.frame(100);vm.runInContext("assert(Clay.classic);assert.equal(T3.stats().pieces,32);assert(!T3.figure('wp').children[0].userData.art);console.log('OK classic + 8 demos')",other)
+other.frame(100);vm.runInContext("assert(Clay.classic);assert.equal(T3.stats().pieces,32);assert(!T3.figure('wp').children[0].userData.art);console.log('OK classic + demos')",other)

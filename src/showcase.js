@@ -42,7 +42,7 @@ function setupShowcase(){
   const cast=Clay.classic?[['r',-.93,.11,1.05,0],['k',-.36,-.6,1.22,0],['q',.75,.03,1.18,0],['n',-.02,.71,1,0]]:
    [['k',-.39,-.61,1.22,.25],['q',.73,-.105,1.16,-.52],['n',-.97,.20,1.03,1.13],['p',-.016,.754,1.23,-.34]];
   for(const [k,x,z,size,angle] of cast){
-    const piece=T3.figure('w'+k);piece.position.set(x,.001,z);
+    const piece=T3.figure(('kn'.includes(k)?'b':'w')+k);piece.position.set(x,.001,z);
     piece.scale.setScalar(size);piece.rotation.y=angle;
     turntable.add(piece);figures.push([k,piece,angle]);
   }
