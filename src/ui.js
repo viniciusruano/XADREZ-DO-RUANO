@@ -56,16 +56,19 @@ function tone(notes,d,type){
 const names={n:'Motoboy',p:'Caramelo',b:'Espada-de-são-jorge',r:'Filtro de barro',q:'Onça',k:'Arara'};
 const examples={n:'b1c3',p:'e2e4',b:'c1g5',r:'a1a6',q:'d1h5',k:'e1e2',K:'e1g1',Q:'e1c1',ep:'e5d6',promo:'e7e8'};
 const square=s=>/^[a-h][1-8]$/.test(s)?(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]):-1;
+const sceneLinks={'#entrega':'ride','#petisco':'bone','#bolinha':'ball','#encomenda':'box','#perseguicao':'dog'};
 let beforeStudio;
 function openLab(demo){
  if(G.mode==='online'||G.thinking||Clay.lab)return;
  prior=$('startModal').classList.contains('on');
  beforeStudio={mode:Clay.mode,speed:Clay.speed,variant:Clay.variant,cine:Clay.cine};
- if(demo==='ride'||!$('demo').value){
-  $('demo').value='ride';$('demo').onchange();
-  $('speed').value='1';$('repeat').checked=demo==='ride'&&!Clay.reduce;
+ const linked=Object.values(sceneLinks).includes(demo);
+ if(linked||!$('demo').value){
+  $('demo').value=linked?demo:'ride';$('demo').onchange();
+  $('speed').value='1';$('repeat').checked=linked&&!Clay.reduce;
   Clay.cine=$('cine').checked=true;
  }
+ if($('demo').value)Clay.mode=$('mode').value='cinematic';
  $('startModal').classList.remove('on');$('settings').close();
  Clay.lab=true;hud();document.body.classList.add('lab');$('studio').hidden=false;preview()
 }
@@ -80,12 +83,12 @@ function preview(){
  const m=pseudoMoves(s).find(m=>m.from===from&&m.to===to&&(!m.promo||m.promo===$('promote').value));
  if(!m||type==='ep'&&!m.ep||type==='promo'&&!m.promo||['K','Q'].includes(type)&&m.castle!==type){$('note').textContent='Movimento incompatível. Ajuste as casas ou o alvo.';return}
  const n=applyMove(s,m);n.move=m;
- if($('demo').value==='ride'&&p==='n')for(const sq of [33,35,36,37,43,44])if(!n.bd[sq]&&sq!==from)n.bd[sq]='bp';
+ if($('demo').value==='ride'&&p==='n')for(const sq of [17,25,33,35,36,43])if(!n.bd[sq]&&sq!==from)n.bd[sq]='bp';
  if($('demo').value==='check'&&p==='p'&&to===35)n.bd[26]='bk';
  Clay.variant=+$('variant').value;Clay.speed=+$('speed').value;
  T3.render(steps(m),n);
- $('note').textContent=(c?T3.catalog.encounters[p]['pnbrq'.indexOf(c)]:T3.catalog.moveset[p][Clay.variant])+' · '+names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
- if($('repeat').checked)timer=setTimeout(preview,T3.duration+420)
+ $('note').textContent=(p==='n'&&c==='p'?['Petisco na calçada','Vai buscar a bola!','Encomenda surpresa'][Clay.variant]:c?T3.catalog.encounters[p]['pnbrq'.indexOf(c)]:T3.catalog.moveset[p][Clay.variant])+' · '+names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
+ if($('repeat').checked&&!Clay.reduce)timer=setTimeout(preview,T3.duration+540)
 }
 function boot(){
  Clay.classic=new URLSearchParams(location.search).get('tema')==='classico';
@@ -106,13 +109,20 @@ function boot(){
  $('labOpen').onclick=openLab;$('play').onclick=preview;
  $('exit').onclick=()=>{clearTimeout(timer);T3.resetView();Clay.lab=false;
    Object.assign(Clay,beforeStudio);$('mode').value=Clay.mode;$('cine').checked=Clay.cine;
-   if(location.hash==='#entrega')history.replaceState(null,'',location.pathname+location.search);
+   if(sceneLinks[location.hash])history.replaceState(null,'',location.pathname+location.search);
    document.body.classList.remove('lab');$('studio').hidden=true;render();if(prior)showStart('startHome');stamp=performance.now()};
  $('demo').onchange=()=>{
-   const item={ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
+   const type=$('demo').value;
+   const item={bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
    if(!item)return;
-   $('actor').value=item[0];$('origin').value=item[1].slice(0,2);$('dest').value=item[1].slice(2);$('victim').value=item[2];$('special').value='';$('speed').value='.5';
+   $('variant').value=String(({bone:0,ball:1,box:2})[type]??0);
+   $('actor').value=item[0];$('origin').value=item[1].slice(0,2);$('dest').value=item[1].slice(2);$('victim').value=item[2];$('special').value='';$('speed').value='1';
    Clay.mode=$('mode').value='cinematic'
+ };
+ for(const [id,step] of [['prevDemo',-1],['nextDemo',1]])$(id).onclick=()=>{
+   const demo=$('demo'),len=demo.options.length-1;
+   demo.selectedIndex=1+((demo.selectedIndex||1)-1+step+len)%len;
+   demo.onchange();preview()
  };
  $('actor').onchange=()=>{$('demo').value='';$('special').value='';example()};
  $('special').onchange=()=>{

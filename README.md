@@ -4,7 +4,7 @@ Xadrez brasileiro em Three.js. Use Node 22.12+ ou Node 24. No Windows, abra Inic
 
 - Execute `npm install --ignore-scripts` e `npm run dev` para abrir a prévia local.
 - Edite src. O servidor recompila e recarrega a página após os testes. Uma partida online pode ser interrompida no recarregamento.
-- Use `npm test` para montar dist/index.html e verificar as regras, as articulações, 324 cenários e cinco demonstrações com renderizador simulado.
+- Use `npm test` para montar dist/index.html e verificar as regras, as articulações, 324 cenários e oito demonstrações com renderizador simulado.
 - Para uma publicação estática, use `npm test` como comando e dist como diretório de saída.
 - O build incorpora Three.js r159, PeerJS 1.5.4, Fraunces e Nunito Sans com suas licenças. O HTML local roda com WebGL. Salas remotas precisam de internet e de uma origem HTTPS acessível aos dois jogadores.
 
@@ -14,16 +14,16 @@ Use dev para trabalho em andamento. Promova versões revisadas para main. O serv
 
 Com o Git e Node 24 instalados, clone a branch dev e abra Iniciar-Live.cmd. Mantenha a janela aberta. A cada 30 segundos o servidor consulta origin/dev. Só aplica avanços diretos em src e Markdown quando a árvore está limpa. Mudanças de infraestrutura exigem revisão manual. Iniciar-DEV.cmd mantém somente a recarga local. O endereço local é http://127.0.0.1:5173/. O teste em Node usa um renderizador simulado. A publicação privada para celular é separada.
 
-## Web 0.2.0
+## Web 0.3.0
 
 - **Jogar solo** oferece quatro níveis, escolha de lado e relógio. Em **Jogar com amigos** escolha **Dois neste aparelho** para alternar os turnos na mesma tela. A última partida local ou solo fica no armazenamento do navegador. Em salas por convite, mantenha a aba do anfitrião aberta. O visitante pode reentrar pelo mesmo link. A revanche começa quando os dois aceitam.
 - Toque numa peça para ler a orientação e ver as casas legais. Toque no destino para jogar. Para ver os personagens de perto, use **Coleção**. Durante um lance, **Cinema** aproxima a câmera. **Rever lance** repete o último movimento sem jogar de novo.
-- **Estúdio 3D** abre o laboratório. Acrescente `#entrega` ao endereço do jogo para abrir o motoboy com os cães. A preferência por movimento reduzido desliga a repetição automática. Para voltar ao xadrez tradicional use **Clássico** no menu inicial.
+- **Estúdio 3D** abre o laboratório. Acrescente `#entrega` ao endereço do jogo para abrir o motoboy com os cães. As setas alternam entre oito cenas. Use `#petisco`, `#bolinha`, `#encomenda` e `#perseguicao` para as quatro capturas da dupla. Em **Personalizar cena** ficam origem, destino, variante e velocidade. A preferência por movimento reduzido desliga a repetição automática. Para voltar ao xadrez tradicional use **Clássico** no menu inicial.
 - Veja [o histórico de versões web](CHANGELOG.md) para resultados e limites dos testes.
 
 ## Coleção 3D
 
-Os arquivos em `src/` são derivados para o jogo. O peão é o caramelo (p), o cavalo é o motoboy (n), o bispo é a espada-de-são-jorge (b), a torre é o filtro (r), a rainha é a onça (q) e o rei é a arara (k). Em cada JSON, três cadeias Base64 guardam posições Int16 divididas por 24000, índices Uint16 e cores sRGB Uint8. A arara conserva a amostragem da textura do modelo original e usa uma deformação nas asas. O build confere os intervalos de vértices de `src/parts.json` antes de montar as outras cinco hierarquias. As poses e superfícies estão em `src/director.js`. Iluminação, câmera e tabuleiro ficam em `src/board3d.js`.
+Os arquivos em `src/` são derivados para o jogo. O peão é o caramelo (p), o cavalo é o motoboy (n), o bispo é a espada-de-são-jorge (b), a torre é o filtro (r), a rainha é a onça (q) e o rei é a arara (k). Em cada JSON, três cadeias Base64 guardam posições Int16 divididas por 24000, índices Uint16 e cores sRGB Uint8. A arara conserva a amostragem da textura do modelo original e usa uma deformação nas asas. O build confere os intervalos de vértices de `src/parts.json` antes de montar as outras cinco hierarquias. As poses e superfícies estão em `src/director.js`. As reações dos cães, a estrada e a coreografia das capturas usam `src/entrega.js`. Iluminação, câmera e tabuleiro ficam em `src/board3d.js`.
 
 ### Regerar cinco derivados locais
 

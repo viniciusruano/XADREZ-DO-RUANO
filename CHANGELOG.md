@@ -1,5 +1,14 @@
 # Xadrezim Web
 
+## 0.3.0 · 18/12/2026
+
+- O motoboy inclina a moto na curva, freia com a suspensão e atravessa os obstáculos no caminho do cavalo. A pista tem faixas e usa uma única malha reaproveitada. A saída e a frenagem levantam poeira.
+- Os caramelos acompanham a moto por distância e direção, mexem as orelhas, a cauda e as patas e reagem ao salto. O cão capturado salta em direção a um osso, bola ou encomenda. Na captura inversa, o motoboy olha para trás, perde o equilíbrio e o caramelo comemora.
+- O estúdio tem oito cenas, navegação por setas e controles de personalização. O replay conserva a variante na memória da partida. Os modos competitivo e de movimento reduzido evitam as coreografias longas.
+- Luz de recorte, visor com reflexo, pintura do ladrilho, resolução adaptada entre os lances e câmera com rotação baseada no tempo decorrido. Ajustada a altura das rodas em relação ao chão.
+- Verificados 324 casos e oito demonstrações com npm test, salto b1–c3 com peças no caminho, posição final dos cães, remoção dos efeitos e identidade da variante no replay. A prévia WebGL com tempo controlado não serve como medição de FPS em aparelho físico. A voz usa síntese do navegador.
+- A versão anterior foi preservada em 8481d3f. O site continua separado da publicação da branch dev.
+
 ## 0.2.0 · 18/12/2026
 
 O objetivo desta versão é melhorar a apresentação dos personagens, o movimento e a partida no navegador. A base anterior foi 472ac77 em dev. O projeto Unity tem histórico próprio em Unity/CHANGELOG.md.

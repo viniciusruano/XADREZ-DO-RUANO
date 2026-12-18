@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(process.argv[2]||'Brazilian-Core.html','utf8');
 const scripts=[...html.matchAll(/<script(?! id="peerlib")[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(Boolean);
 const noop=()=>{},nodes={},classes=()=>{let a=new Set();return{add:k=>a.add(k),remove:k=>a.delete(k),contains:k=>a.has(k),toggle:noop}};
-const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
+const ctx=new Proxy({createLinearGradient:()=>({addColorStop:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
 const el=()=>({classList:classes(),style:{},getContext:()=>ctx,appendChild:noop,addEventListener:noop,insertAdjacentHTML:noop,clientWidth:428,clientHeight:428,value:'',close:noop});
 for(let m of html.matchAll(/\bid="([^"]+)"/g))nodes[m[1]]=el();
 const scope={atob,assert,console,performance,matchMedia:()=>({matches:false}),location:{search:'',hash:''},URLSearchParams,document:{body:el(),createElement:el,getElementById:k=>nodes[k],querySelectorAll:()=>[],addEventListener:noop},devicePixelRatio:2,Path2D:class{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>scope.frame=f,setInterval:noop,setTimeout:noop,clearTimeout:noop,addEventListener:noop,navigator:{}};
@@ -58,11 +58,26 @@ for(const type of ['ep','K','Q','promo']){
  $('special').value=type;$('special').onchange();$('speed').value='1';$('variant').value='1';$('promote').value='q';
  preview();assert(T3.stats().tracks>0,type);advance();advance(3000);assert.equal(T3.stats().pieces,['K','Q'].includes(type)?2:1);
 }
-for(const id of ['ride','dog','check','hunt','water']){
+for(const id of ['ride','bone','ball','box','dog','check','hunt','water']){
  $('demo').value=id;$('demo').onchange();preview();assert(T3.stats().tracks>0,id);advance();
  for(let j=0;j<20;j++)advance(T3.duration/19);
  assert.equal(T3.stats().tracks,0);assert.equal(T3.stats().effects,0)
 }
+// The rider jumps over the first occupied square, lands before the turn
+// and leaves all bystanders on their original squares. Replay uses the same take.
+Clay.lab=false;Clay.mode='cinematic';G.mode='local';newGame();
+assert(tryMove(square('b1'),square('c3')));advance();
+const onBoard=sq=>scene.getObjectsByProperty('isGroup',true).find(o=>o.userData.sq===square(sq));
+const rider=onBoard('c3'),take=rider.userData.take;
+advance(T3.duration*.43);
+assert(rider.position.y>1);assert(onBoard('b2').userData.watch.attention>.5);
+assert(scene.getObjectByName('Asfalto').geometry.drawRange.count>0);
+advance(T3.duration*.21);assert(rider.position.y<.1);
+advance(T3.duration*.38);
+assert(!onBoard('b2').userData.watch);assert.equal(onBoard('b2').position.z,2.5);
+assert.equal(T3.stats().effects,0);assert.equal(T3.stats().pieces,32);
+T3.render(steps(G.moves.at(-1)));advance();assert.equal(onBoard('c3').userData.take,take);
+advance(T3.duration+100);newGame();
 assert.equal(posKey(cur()),initial);
 Clay.lab=false;$('localGo').onclick();assert.equal(G.mode,'local');assert(!$('startModal').classList.contains('on'));
 for(const u of ['g1f3','b8c6']){
@@ -104,4 +119,4 @@ console.log('OK',count,'cenas, perft 8902, mate, roques, en passant, promoção,
 const other={...scope,location:{search:'?tema=classico',hash:''},requestAnimationFrame:f=>other.frame=f};
 delete other.THREE;other.window=other;vm.createContext(other);
 scripts.forEach((s,i)=>{vm.runInContext(s,other);if(!i)other.THREE.WebGLRenderer=scope.THREE.WebGLRenderer});
-other.frame(100);vm.runInContext("assert(Clay.classic);assert.equal(T3.stats().pieces,32);assert(!T3.figure('wp').children[0].userData.art);console.log('OK classic + 5 demos')",other)
+other.frame(100);vm.runInContext("assert(Clay.classic);assert.equal(T3.stats().pieces,32);assert(!T3.figure('wp').children[0].userData.art);console.log('OK classic + 8 demos')",other)

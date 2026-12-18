@@ -436,7 +436,7 @@ const salaQS = new URLSearchParams(location.search).get('sala');
 if (salaQS) { showStart('startMulti'); $('mp2Code').value = salaQS; window.addEventListener('load',()=>joinGame(parseCode(salaQS))); }
 else showStart('startHome');
 function openFromHash(){
- if(!salaQS&&!Clay.classic&&['#dev','#entrega'].includes(location.hash))openLab(location.hash==='#entrega'?'ride':undefined)
+ if(!salaQS&&!Clay.classic&&(location.hash==='#dev'||sceneLinks[location.hash]))openLab(sceneLinks[location.hash])
 }
 openFromHash();
 window.addEventListener('hashchange',openFromHash);

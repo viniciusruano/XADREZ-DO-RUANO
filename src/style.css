@@ -273,3 +273,24 @@ section .classicIcon{font-size:1.14rem}
  #studio .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
  .diorama{margin-bottom:.05rem}
 }
+
+#studio .sceneBar,#studio .playBar{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#studio .sceneBar{margin-top:22px}
+#studio .sceneBar button{font-size:1.55rem;line-height:1;width:41px;padding:6px 0;background:#ecd9b9;flex:none}
+#studio #demo{font-weight:800;min-width:0;color:#14324a;text-align:center;background:#fffaf0;padding:10px 2px}
+#studio #note{margin:12px 0;color:#365167;font-size:.88rem;line-height:1.4;text-align:center;min-height:2.8em}
+#studio .playBar{font-weight:800;font-size:.92rem}
+#studio .playBar label{display:flex;align-items:center;gap:.28em;cursor:pointer;margin:0;white-space:nowrap}
+#studio input[type=checkbox]{margin:0;width:19px;height:19px;accent-color:#086963}
+#studio #play{background:#ffbc37;color:#182f42}
+#studio .playBar button{padding:9px 10px;white-space:nowrap;font-size:.92rem}
+#studio details{margin-top:16px;border-top:1px solid #c18f4c55;padding:12px 0 0}
+#studio summary{font-size:.92rem;color:#135b5b;cursor:pointer}
+#studio .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:400px){
+ #studio{padding:14px}
+ #studio .playBar button,#studio .playBar label{font-size:.83rem}
+ #studio .playBar button{padding:8px}
+ #studio .sceneBar button{width:32px}
+ #studio #demo{font-size:.92rem}
+}

@@ -256,6 +256,15 @@ const T3 = {};
         x.fill(new Path2D(`M${X + 20} ${Y + 8}Q${X + 26} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 14} ${X + 20} ${Y + 8}ZM${X + 20} ${Y + 32}Q${X + 26} ${Y + 26} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 26} ${X + 20} ${Y + 32}ZM${X + 8} ${Y + 20}Q${X + 14} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 26} ${X + 8} ${Y + 20}ZM${X + 32} ${Y + 20}Q${X + 26} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 26} ${Y + 26} ${X + 32} ${Y + 20}Z`));
         x.fillStyle = '#123665'; x.beginPath(); x.arc(X + 20, Y + 20, 2.2, 0, 7); x.fill();
       } else { x.fillStyle = '#f5dfb1'; x.fillRect(X, Y, Q, Q); }
+      if(!Clay.classic){
+        const wash=x.createLinearGradient(X,Y,X+Q*.38,Y+Q);
+        for(const [edge,color] of [[0,'#fff4cd57'],[.035,'#fff9ec12'],[.56,'#fffde600'],[.96,'#250e0809'],[1,'#260e1330']])wash.addColorStop(edge,color);
+        x.fillStyle=wash;x.fillRect(X,Y,Q,Q);
+        for(let n=0;n<132;n++){
+          const scale=.04+.055*(n%3);
+          x.fillStyle=n%3?'#fffae30d':'#3b1a1310';x.beginPath();x.arc(X+(n*17.37%Q),Y+(n*n*1.67%Q),scale,0,7);x.fill()
+        }
+      }
       x.strokeStyle='rgba(35,20,12,.55)';x.lineWidth=.27;x.strokeRect(X+.12,Y+.12,Q-.24,Q-.24);
       x.strokeStyle='rgba(255,242,202,.32)';x.lineWidth=.17;x.strokeRect(X+.4,Y+.44,Q-.8,Q-.8);
     }
@@ -289,14 +298,16 @@ const T3 = {};
     scene.fog = new THREE.Fog('#182f45', 35, 56);
     camera = new THREE.PerspectiveCamera(25, 1, .1, 100);
 
-    scene.add(new THREE.HemisphereLight('#fff7f0', '#cda38e', 1.53));
+    scene.add(new THREE.HemisphereLight('#fff8f3', '#d49875', 1.27));
     const sun = new THREE.DirectionalLight('#fff1d9', 1.95);
-    sun.position.set(-4, 12, 6); sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7, near: 1, far: 30 });
+    sun.position.set(-5, 10, 5); sun.castShadow = true;
+    const shadowSize=host.clientWidth>560?2048:1024;sun.shadow.mapSize.set(shadowSize,shadowSize);
+    Object.assign(sun.shadow.camera, { left: -6.45, right: 6.45, top: 6.45, bottom: -6.45, near: 1, far: 30 });
     sun.shadow.bias = -0.00065;sun.shadow.normalBias=.022;sun.shadow.radius=3;
     scene.add(sun);
-    const fill = new THREE.DirectionalLight('#cde9ff', 1.02); fill.position.set(6, 5, -5); scene.add(fill);
+    const fill = new THREE.DirectionalLight('#cde9ff', 1.02); fill.position.set(5, 4, -5); scene.add(fill);
+    const edgeLight=new THREE.DirectionalLight('#ffdc9b',.93);
+    edgeLight.position.set(-2,3,-7);scene.add(edgeLight);
 
     // mesa
     const table = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: '#E3C99A', roughness: .95 }));
@@ -356,14 +367,16 @@ const T3 = {};
 
   const sqPos = i => new THREE.Vector3((i & 7) - 3.5, .02, (i >> 3) - 3.5);
 
+  // Change resolution between moves, never in the middle of a close-up.
+  let sampleCount=0,elapsedFrames=0,pixelRatio=Math.min(devicePixelRatio,2);
   function loop(t) {
     requestAnimationFrame(loop);
-    if(document.hidden || t-lastFrame<interval) return;
+    if(document.hidden)return;
     const hidden=$('startModal').classList.contains('on')||$('gallery').open;
     if(hidden&&!tweens.length)return;
-    lastFrame=t;
+    const dt=Math.min(100,Math.max(0,t-lastFrame));lastFrame=t;
     // câmera
-    cam.theta += (cam.tTheta - cam.theta) * .12;
+    cam.theta += (cam.tTheta - cam.theta) * (1-Math.exp(-dt/123));
     // animações
     const wasMoving=tweens.length>0;
     for (let i = tweens.length - 1; i >= 0; i--) {
@@ -371,12 +384,26 @@ const T3 = {};
       tw.fn(k < 1 ? k : 1);
       if (k >= 1) { tweens.splice(i, 1); tw.done && tw.done(); }
     }
-    if(wasMoving&&!tweens.length&&!Clay.lab)hud();
-    const close=zoom&&follow?zoom:0, r=cam.radius+(7.8-cam.radius)*close;
+    if(wasMoving&&dt>0&&dt<95){sampleCount++;elapsedFrames+=dt}
+    if(wasMoving&&!tweens.length){
+      if(!Clay.lab)hud();
+      if(sampleCount>=32){
+        const avg=elapsedFrames/sampleCount;
+        const next=avg>24?Math.max(1,pixelRatio-.25):avg<18?Math.min(devicePixelRatio,2,pixelRatio+.125):pixelRatio;
+        if(next!==pixelRatio){pixelRatio=next;renderer.setPixelRatio(next)}
+        sampleCount=elapsedFrames=0
+      }
+    }
+    const close=zoom&&follow?zoom:0, r=cam.radius + ((follow?.userData.duo?6.06:6.4)-cam.radius)*close;
     const yaw=cam.theta+(close?follow.userData.cameraArc||0:0)*close;
     const target=new THREE.Vector3(0,.22,0);
-    if(close)target.lerp(follow.position.clone().add(new THREE.Vector3(0,.46,0)),close);
-    const phi=cam.phi+(1.10-cam.phi)*close;
+    if(close){
+      const lead=follow.userData.duo?.30:.135;
+      const shot=follow.position.clone().lerp(follow.userData.focus,lead*(1-(follow.userData.progress||0)));
+      if(follow.userData.chase)shot.addScaledVector(follow.userData.line,.38);
+      shot.y+=follow.userData.duo?.64:.51-.43*(follow.userData.lift||0);target.lerp(shot,close)
+    }
+    const phi=cam.phi+(1.14-cam.phi)*close;
     camera.position.set(Math.sin(yaw) * Math.sin(phi) * r, Math.cos(phi) * r, Math.cos(yaw) * Math.sin(phi) * r);
     camera.position.add(target);camera.lookAt(target);
     // peça selecionada flutua
