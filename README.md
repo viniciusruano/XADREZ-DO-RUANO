@@ -8,13 +8,15 @@ Xadrez brasileiro em Three.js. Use Node 24. No Windows, abra Iniciar-DEV.cmd. Na
 - O arquivo estático oferece modos solo e local. Para as salas online, publique o Worker dist/server/index.js com D1 na variável DB e a migração de drizzle. A versão hospedada usa o mesmo motor de regras nos dois lados. Para testar a API localmente, execute `npm test` e `node server/test.mjs --serve` e abra http://127.0.0.1:8043/. As salas desse servidor de teste ficam em memória.
 - O build incorpora Three.js r159, Fraunces e Nunito Sans com suas licenças. O HTML local roda com WebGL. Salas remotas precisam de internet e de uma origem HTTPS acessível aos dois jogadores.
 
-Use dev para trabalho em andamento. Promova versões revisadas para main. O servidor local acompanha edições no disco. Para receber mudanças do GitHub, use git pull --ff-only na branch desejada. O site de testes privado é publicado separadamente.
+Use dev para trabalho em andamento. Promova versões revisadas para main. O servidor local acompanha edições no disco. Para receber mudanças do GitHub, use git pull --ff-only na branch desejada. A versão online com salas é publicada separadamente.
 
 ## Atualização ao vivo
 
 Com o Git e Node 24 instalados, clone a branch dev e abra Iniciar-Live.cmd. Mantenha a janela aberta. A cada 30 segundos o servidor consulta origin/dev. Só aplica avanços diretos em src e Markdown quando a árvore está limpa. Mudanças de infraestrutura exigem revisão manual. Iniciar-DEV.cmd mantém somente a recarga local. O endereço local é http://127.0.0.1:5173/. O teste em Node usa um renderizador simulado. A publicação online é separada.
 
 ## Web 0.4.0
+
+Veja as [cenas atuais e propostas de interação](ROTEIROS.md).
 
 O aplicativo principal usa Three.js. A pasta Unity contém um protótipo independente, com cenas e código C# próprios. As versões web não atualizam o projeto Unity.
 
