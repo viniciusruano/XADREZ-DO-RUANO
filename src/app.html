@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <!-- <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet"> -->
 <style>
-:root{--bg:#F4E3BF;--ink:#2A1A10;--card:#FFF6E3;--terra:#C2643A;--amar:#F2C230;--verde:#12994A;--vesc:#1F5E33;--creme:#F3E6C6}
+:root{--bg:#F4E3BF;--ink:#2A1A10;--card:#FFF6E3;--terra:#C2643A;--amar:#F2C230;--verde:#15cfc3;--vesc:#1F5E33;--creme:#F3E6C6}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{background:var(--bg);color:var(--ink);font:15px/1.45 Rubik,system-ui,sans-serif;
@@ -105,7 +105,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
 <!--PANEL-->
 <div class="wrap">
  <header><button id="back" aria-label="Voltar ao menu">‹</button>
-  <div class="flag"><i style="background:#F2C230"></i><i style="background:#12994A"></i><i style="background:#C2643A"></i></div>
+  <div class="flag"><i style="background:#F2C230"></i><i style="background:#15cfc3"></i><i style="background:#C2643A"></i></div>
   <h1>Xadre<span>zim</span></h1>
   <div class="sub">Coleção Brazilian Core</div>
  <button id="config" aria-label="Configurações">⚙</button></header>
@@ -135,7 +135,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
   <div class="card">
    <div class="capRow"><span class="tok" style="background:#F2C230"></span><b>Amarelo capturou</b></div>
    <div class="caps" id="capW"></div>
-   <div class="capRow" style="margin-top:6px"><span class="tok" style="background:#12994A"></span><b>Verde capturou</b></div>
+   <div class="capRow" style="margin-top:6px"><span class="tok" style="background:#15cfc3"></span><b>Turquesa capturou</b></div>
    <div class="caps" id="capB"></div>
   </div>
 
@@ -160,7 +160,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
  <h1 style="margin:0;font-size:36px">Xadre<span style="color:var(--terra)">zim</span></h1>
  <div class="sub">Coleção Brazilian Core</div>
 
- <button id="collection">Ver coleção</button> <button id="directLab" style="margin:14px 6px 0" onclick="openLab()">Estúdio 3D</button><button id="resume" style="margin-top:14px">Voltar ao tabuleiro</button><div id="startHome" style="margin-top:18px">
+ <button id="collection">Ver coleção</button> <button id="directLab" style="margin:14px 6px 0" onclick="openLab()">Estúdio 3D</button><button id="resume" style="margin-top:14px">Voltar ao tabuleiro</button><button id="theme" style="margin-top:8px">Tabuleiro clássico</button><div id="startHome"  style="margin-top:18px">
   <div class="row" style="justify-content:center;gap:14px">
    <button class="btn terra" id="goSolo" style="font-size:18px;padding:14px 22px">Jogar solo</button>
    <button class="btn amar" id="goMulti" style="font-size:18px;padding:14px 22px">Jogar com amigos</button>
@@ -171,7 +171,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
  <div id="startSolo" style="display:none;margin-top:16px;text-align:left">
   <div class="row" style="gap:10px">
    <div style="flex:1"><label class="lbl" style="margin-top:0">Você joga com</label>
-    <select id="sideSel"><option value="w">Amarelo (começa)</option><option value="b">Verde</option></select></div>
+    <select id="sideSel"><option value="w">Amarelo (começa)</option><option value="b">Turquesa</option></select></div>
    <div style="flex:1"><label class="lbl" style="margin-top:0">Nível</label>
     <select id="lvlSel"><option value="1">Fácil</option><option value="2" selected>Médio</option><option value="3">Difícil</option></select></div>
   </div>
@@ -190,7 +190,7 @@ select{border:2.5px solid var(--ink);border-radius:9px;padding:6px 8px;backgroun
   </div>
   <div class="card" style="box-shadow:3px 3px 0 var(--ink)">
    <b style="font-size:17px">2 · Sou o jogador 2</b>
-   <div class="sub">Entro na sala com o link ou o código do seu amigo. Você joga de Verde.</div>
+   <div class="sub">Entro na sala com o link ou o código do seu amigo. Você joga de Turquesa.</div>
    <div class="row" style="margin-top:8px">
     <input id="mp2Code" placeholder="Cole o link ou o código" style="flex:1;min-width:160px;border:2.5px solid var(--ink);border-radius:9px;padding:7px;font:inherit">
     <button class="btn amar" id="mp2Go">Entrar</button>

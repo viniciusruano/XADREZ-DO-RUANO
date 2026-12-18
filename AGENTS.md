@@ -8,4 +8,4 @@ Brazilian Core é a primeira coleção. Golden City é a próxima coleção plan
 - Desejo. Cada personagem precisa funcionar na coleção e como miniatura independente. Preserve os originais de fabricação fora do repositório. Exija aprovação visual antes de criar arquivos de impressão.
 - Conexão. Facilite convites e compartilhamento. Respeite a privacidade das salas. Teste convites entre dispositivos antes de afirmar que funcionam.
 
-Use dev para mudanças. Execute npm test, revise os modelos na galeria e faça uma partida antes de promover para main. Registre limites reais dos testes. Mantenha o humor familiar por padrão até nova decisão. A frase “Bora jogar um Xadrezim?” é uma assinatura em teste.
+Use dev para mudanças. Execute npm test, revise os modelos na galeria e faça uma partida antes de promover para main. Registre limites reais dos testes. Mantenha o humor familiar por padrão até nova decisão. A frase “Bora jogar um Xadrezim?” é o slogan oficial.

@@ -56,6 +56,11 @@ for(const type of ['ep','K','Q','promo']){
  $('special').value=type;$('special').onchange();$('speed').value='1';$('variant').value='1';$('promote').value='q';
  preview();assert(T3.stats().tracks>0,type);advance();advance(3000);assert.equal(T3.stats().pieces,['K','Q'].includes(type)?2:1);
 }
+for(const id of ['ride','dog','check','hunt','water']){
+ $('demo').value=id;$('demo').onchange();preview();assert(T3.stats().tracks>0,id);advance();
+ for(let j=0;j<20;j++)advance(T3.duration/19);
+ assert.equal(T3.stats().tracks,0);assert.equal(T3.stats().effects,0)
+}
 assert.equal(posKey(cur()),initial);
 Clay.lab=false;G.mode='local';$('startModal').classList.remove('on');
 for(const u of ['f2f3','e7e5','g2g4','d8h4']){assert(tryMove(square(u.slice(0,2)),square(u.slice(2))));advance();advance(3500)}
@@ -63,3 +68,8 @@ assert.equal(G.over.win,'b');Clay.mode='casual';undo();assert(!G.over);
 G.mode='cpu';clock={w:.001,b:.001};stamp=-500;pauseUntil=0;tick();assert(G.over);
 console.log('OK',count,'cenas, perft 8902, mate, roques, en passant, promoção, desfazer, relógio');
 `,scope);
+
+const other={...scope,location:{search:'?tema=classico',hash:''},requestAnimationFrame:f=>other.frame=f};
+delete other.THREE;other.window=other;vm.createContext(other);
+scripts.forEach((s,i)=>{vm.runInContext(s,other);if(!i)other.THREE.WebGLRenderer=scope.THREE.WebGLRenderer});
+other.frame(100);vm.runInContext("assert(Clay.classic);assert.equal(T3.stats().pieces,32);assert(!T3.figure('wp').children[0].userData.art);console.log('OK classic + 5 demos')",other)

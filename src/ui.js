@@ -67,12 +67,19 @@ function preview(){
  const m=pseudoMoves(s).find(m=>m.from===from&&m.to===to&&(!m.promo||m.promo===$('promote').value));
  if(!m||type==='ep'&&!m.ep||type==='promo'&&!m.promo||['K','Q'].includes(type)&&m.castle!==type){$('note').textContent='Movimento incompatível. Ajuste as casas ou o alvo.';return}
  const n=applyMove(s,m);n.move=m;
+ if($('demo').value==='ride'&&p==='n')for(const sq of [34,35,36,37,42,44])if(!n.bd[sq]&&sq!==from)n.bd[sq]='bp';
+ if($('demo').value==='check'&&p==='p'&&to===35)n.bd[26]='bk';
  Clay.variant=+$('variant').value;Clay.speed=+$('speed').value;
  T3.render(steps(m),n);
- $('note').textContent=names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
+ $('note').textContent=(c?T3.catalog.encounters[p]['pnbrq'.indexOf(c)]:T3.catalog.moveset[p][Clay.variant])+' · '+names[p]+' · '+sqName(from)+' → '+sqName(to)+' · '+T3.duration.toFixed(0)+' ms';
  if($('repeat').checked)timer=setTimeout(preview,T3.duration+420)
 }
 function boot(){
+ Clay.classic=new URLSearchParams(location.search).get('tema')==='classico';
+ $('theme').textContent=Clay.classic?'Brazilian Core':'Tabuleiro clássico';
+ $('theme').onclick=()=>{const u=new URL(location.href);if(Clay.classic)u.searchParams.delete('tema');else u.searchParams.set('tema','classico');location.href=u.href};
+ if(Clay.classic){$('directLab').hidden=true;$('labOpen').hidden=true;TEAM_NAME.w='Marfim';TEAM_NAME.b='Grafite';TEAM_COL.w='#ffefcf';TEAM_COL.b='#343741';
+ $('collection').hidden=$('galleryBtn').hidden=true;$('sideSel').innerHTML='<option value="w">Marfim</option><option value="b">Grafite</option>'}
  setupGallery();
  const opts=Object.entries(names).map(([v,n])=>'<option value="'+v+'">'+n+'</option>');
  $('actor').innerHTML=opts.join('');$('victim').innerHTML='<option value="">Casa vazia</option>'+opts.slice(0,-1).join('');
@@ -81,6 +88,12 @@ function boot(){
  $('resume').onclick=()=>{$('startModal').classList.remove('on');stamp=performance.now();if(!G.thinking)maybeCpu()};
  $('labOpen').onclick=openLab;$('play').onclick=preview;
  $('exit').onclick=()=>{clearTimeout(timer);Clay.lab=false;document.body.classList.remove('lab');$('studio').hidden=true;render();if(prior)showStart('startHome');stamp=performance.now()};
+ $('demo').onchange=()=>{
+   const item={ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
+   if(!item)return;
+   $('actor').value=item[0];$('origin').value=item[1].slice(0,2);$('dest').value=item[1].slice(2);$('victim').value=item[2];$('special').value='';$('speed').value='.5';
+   Clay.mode=$('mode').value='cinematic'
+ };
  $('actor').onchange=()=>{$('special').value='';example()};
  $('special').onchange=()=>{
   const t=$('special').value;if(t)$('actor').value=['K','Q'].includes(t)?'k':'p';example()

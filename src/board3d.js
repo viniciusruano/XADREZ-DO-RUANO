@@ -9,7 +9,7 @@ const T3 = {};
     jacket: '#3B3B3F', ocre: '#D9902F', ocreL: '#F6DDA8', bark: '#7A4424', barkL: '#A9663A',
     blue: '#164BA5', blueD: '#16307E', branch: '#B5582F', yellow: '#F5CE2E', grey: '#8A8A90'
   };
-  const TEAM3 = { w: { c: '#FFC928', l: '#FFE58A' }, b: { c: '#16845B', l: '#5FCB82' } };
+  const TEAM3 = { w: { c: '#FFC928', l: '#FFE58A' }, b: { c: '#15CFC3', l: '#96FAF4' } };
 
   // ---------- ajudantes de modelagem ----------
   const mats = {};
@@ -216,8 +216,19 @@ const T3 = {};
   const proto = {};
   function makePiece(code) {
     if (!proto[code]) {
-      const g = sculpture(code) || BUILD[code[1]](TEAM3[code[0]]);
-      g.traverse(o=>{if(o.material&&o.material.roughness>.4){o.material.bumpMap=T3.grain;o.material.bumpScale=.006}});g.scale.setScalar(1.14);
+      const g = Clay.classic?classicPiece(code):sculpture(code) || BUILD[code[1]](TEAM3[code[0]]);
+      if(!Clay.classic&&code[0]==='b')g.traverse(m=>{
+       if(!m.material)return;
+       const mat=m.material=m.material.clone();
+       if(mat.vertexColors){
+        const geo=m.geometry=m.geometry.clone(),a=geo.attributes.color;
+        for(let i=0;i<a.count;i++){
+         const l=.3*a.getX(i)+.55*a.getY(i)+.15*a.getZ(i);
+         if(l>.018)a.setXYZ(i,.045+l*.33,.15+l*.94,.21+l*1.22);
+        }
+       }else if(mat.color.getHex()!==0x15cfc3)mat.color.lerp(new THREE.Color('#65c7dc'),.55)
+      });
+      g.traverse(o=>{if(o.material&&o.material.roughness>.4){o.material.bumpMap=T3.grain||null;o.material.bumpScale=.006}});g.scale.setScalar(1.14);
       const wrap = new THREE.Group(); wrap.add(g); wrap.userData.code = code;
       proto[code] = wrap;
     }
@@ -232,13 +243,13 @@ const T3 = {};
     for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
       const X = c * Q, Y = r * Q;
       if ((r + c) % 2) {
-        x.fillStyle = '#456B36'; x.fillRect(X, Y, Q, Q);
-        x.fillStyle = '#E9D9B0';
+        x.fillStyle = '#112C59'; x.fillRect(X, Y, Q, Q);
+        if(Clay.classic)continue;x.fillStyle = '#B4CADF';
         for (const [dx, dy, a] of [[0, 0, 0], [Q, 0, 90], [Q, Q, 180], [0, Q, 270]]) {
           x.save(); x.translate(X + dx, Y + dy); x.rotate(a * Math.PI / 180); x.fill(new Path2D('M0 0h10a10 10 0 0 1-10 10z')); x.restore();
         }
         x.fill(new Path2D(`M${X + 20} ${Y + 8}Q${X + 26} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 14} ${X + 20} ${Y + 8}ZM${X + 20} ${Y + 32}Q${X + 26} ${Y + 26} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 26} ${X + 20} ${Y + 32}ZM${X + 8} ${Y + 20}Q${X + 14} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 14} ${Y + 26} ${X + 8} ${Y + 20}ZM${X + 32} ${Y + 20}Q${X + 26} ${Y + 14} ${X + 20} ${Y + 20}Q${X + 26} ${Y + 26} ${X + 32} ${Y + 20}Z`));
-        x.fillStyle = '#456B36'; x.beginPath(); x.arc(X + 20, Y + 20, 2.2, 0, 7); x.fill();
+        x.fillStyle = '#112C59'; x.beginPath(); x.arc(X + 20, Y + 20, 2.2, 0, 7); x.fill();
       } else { x.fillStyle = '#F4E2BE'; x.fillRect(X, Y, Q, Q); }
       x.strokeStyle = 'rgba(42,26,16,.22)'; x.lineWidth = .8; x.strokeRect(X + .4, Y + .4, Q - .8, Q - .8);
     }
@@ -285,12 +296,12 @@ const T3 = {};
     const table = new THREE.Mesh(new THREE.CircleGeometry(30, 64), new THREE.MeshStandardMaterial({ color: '#E3C99A', roughness: .95 }));
     table.rotation.x = -Math.PI / 2; table.position.y = -.42; table.receiveShadow = true; scene.add(table);
     // moldura terracota
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.3, .4, 9.3), M(COL.terra, .85));
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(9.3, .4, 9.3), M(Clay.classic?'#443326':COL.terra, .85));
     frame.position.y = -.21; frame.castShadow = true; frame.receiveShadow = true; scene.add(frame);
     const lip = new THREE.Mesh(new THREE.BoxGeometry(8.12, .02, 8.12), M(COL.ink));
     lip.position.y = -.005; scene.add(lip);
     // casas
-    const tiles=tileTexture(); const top=new THREE.MeshStandardMaterial({map:tiles,bumpMap:tiles,bumpScale:.025,roughness:.84}); varanda(table);
+    const tiles=tileTexture(); const top=new THREE.MeshStandardMaterial({map:tiles,bumpMap:tiles,bumpScale:.025,roughness:.84}); if(!Clay.classic)varanda(table);else scene.add(fx);
     const board = new THREE.Mesh(new THREE.BoxGeometry(8, .06, 8), [M(COL.terra), M(COL.terra), top, M(COL.terra), M(COL.terra), M(COL.terra)]);
     board.position.y = -.03 + .02; board.receiveShadow = true; scene.add(board);
     boardPlane = board;
@@ -336,7 +347,7 @@ const T3 = {};
       if (k >= 1) { tweens.splice(i, 1); tw.done && tw.done(); }
     }
     // peça selecionada flutua
-    pieceLayer.children.forEach(o => { const f = o.children[0]; if (f && !o.userData.riding) f.rotation.y = Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z) + (o.userData.yaw || 0); });
+    pieceLayer.children.forEach(o => { const f = o.children[0]; if (f && !o.userData.riding) f.rotation.y = Math.atan2(camera.position.x - o.position.x, camera.position.z - o.position.z) + (o.userData.yaw || (Clay.classic&&o.userData.code?.[1]==='n'?.92:0)); });
     idle(t);
     renderer.render(scene,camera);
   }

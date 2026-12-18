@@ -1,7 +1,7 @@
 // ===== Interface do jogo =====
 const $ = id => document.getElementById(id);
-const TEAM_NAME = { w: 'Amarelo', b: 'Verde' };
-const TEAM_COL = { w: '#F2C230', b: '#12994A' };
+const TEAM_NAME = { w: 'Amarelo', b: 'Turquesa' };
+const TEAM_COL = { w: '#F2C230', b: '#15cfc3' };
 const NOME_CURTO = { k: 'Rei', q: 'Rainha', r: 'Torre', b: 'Bispo', n: 'Cavalo', p: 'Peão' };
 const useSvg = (code, cls = '') => `<svg viewBox="0 0 100 100" class="${cls}"><use href="#P${code}"/></svg>`;
 
@@ -39,7 +39,7 @@ function renderSide() {
   const rb = $('roomBox');
   rb.style.display = G.mode === 'online' && G.room ? '' : 'none';
   if (G.mode === 'online' && G.room) {
-    rb.innerHTML = 'Sala ' + G.room + '. ' + (G.human === 'w' ? 'Você é o jogador 1 (Amarelo).' : 'Você é o jogador 2 (Verde).') + '<div class="row" style="margin-top:6px"><button class="btn" id="roomCopy">Copiar link</button></div>';
+    rb.innerHTML = 'Sala ' + G.room + '. ' + (G.human === 'w' ? 'Você é o jogador 1 (Amarelo).' : 'Você é o jogador 2 (Turquesa).') + '<div class="row" style="margin-top:6px"><button class="btn" id="roomCopy">Copiar link</button></div>';
     $('roomCopy').onclick = () => copyLink(G.room);
   }
 
