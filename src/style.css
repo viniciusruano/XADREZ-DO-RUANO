@@ -294,3 +294,29 @@ section .classicIcon{font-size:1.14rem}
  #studio .sceneBar button{width:32px}
  #studio #demo{font-size:.92rem}
 }
+/* Keep the scene above its controls in portrait and in the embedded browser. */
+@media(max-width:900px){
+ body.lab{display:flex;flex-flow:column nowrap;gap:10px;justify-content:safe center;align-items:center;padding:8px 0}
+ .lab .wrap,.lab #studio{margin:0;flex:none}
+ .lab .wrap{width:min(100%,620px,max(300px,calc(100dvh - 316px)))}
+ .lab .boardWrap{border-radius:16px}
+}
+@media(min-width:665px) and (max-width:900px) and (min-height:541px){
+ .lab .wrap{width:min(100%,calc(100dvh - 166px),710px);max-width:710px}
+ body.lab #studio:not([hidden]){width:96%;max-width:800px;padding:12px;display:grid;gap:6px 12px;align-items:center;grid-template-columns:auto 1fr auto}
+ #studio>strong{display:none}
+ #studio>#exit,#studio .sceneBar,#studio .playBar,#studio #note,#studio details{margin:0}
+ #studio .sceneBar button{width:32px}
+ #studio .sceneBar{min-width:0}
+ #studio .playBar{grid-column:3;grid-row:1}
+ #studio #demo{font-size:.92rem}
+ #studio #note{grid-column:1/-1;min-height:0}
+ #studio details{grid-column:1/-1;padding-top:7px}
+ #studio summary{text-align:center}
+}
+@media(min-width:610px) and (max-width:900px) and (max-height:540px){
+ body.lab{flex-direction:row}
+ .lab #studio{width:302px;max-height:94dvh;overflow:auto;padding:12px}
+ .lab .wrap{width:min(94dvh,calc(100vw - 336px))}
+ #studio .playBar button{font-size:.8rem;padding:8px}
+}

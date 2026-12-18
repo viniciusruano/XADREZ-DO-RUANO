@@ -436,7 +436,11 @@ const salaQS = new URLSearchParams(location.search).get('sala');
 if (salaQS) { showStart('startMulti'); $('mp2Code').value = salaQS; window.addEventListener('load',()=>joinGame(parseCode(salaQS))); }
 else showStart('startHome');
 function openFromHash(){
- if(!salaQS&&!Clay.classic&&(location.hash==='#dev'||sceneLinks[location.hash]))openLab(sceneLinks[location.hash])
+ const demo=sceneLinks[location.hash];
+ if(salaQS||Clay.classic||(!demo&&location.hash!=='#dev'))return;
+ if(Clay.lab&&demo){
+   $('demo').value=demo;$('demo').onchange();preview();
+ }else openLab(demo)
 }
 openFromHash();
 window.addEventListener('hashchange',openFromHash);

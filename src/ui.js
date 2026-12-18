@@ -109,12 +109,16 @@ function boot(){
  $('labOpen').onclick=openLab;$('play').onclick=preview;
  $('exit').onclick=()=>{clearTimeout(timer);T3.resetView();Clay.lab=false;
    Object.assign(Clay,beforeStudio);$('mode').value=Clay.mode;$('cine').checked=Clay.cine;
-   if(sceneLinks[location.hash])history.replaceState(null,'',location.pathname+location.search);
+   if(sceneLinks[location.hash]||location.hash==='#dev')history.replaceState(null,'',location.pathname+location.search);
    document.body.classList.remove('lab');$('studio').hidden=true;render();if(prior)showStart('startHome');stamp=performance.now()};
  $('demo').onchange=()=>{
    const type=$('demo').value;
    const item={bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
    if(!item)return;
+   if(Clay.lab&&sceneLinks[location.hash]){
+     const fragment=Object.keys(sceneLinks).find(hash=>sceneLinks[hash]===type);
+     history.replaceState(null,'',location.pathname+location.search+(fragment||'#dev'));
+   }
    $('variant').value=String(({bone:0,ball:1,box:2})[type]??0);
    $('actor').value=item[0];$('origin').value=item[1].slice(0,2);$('dest').value=item[1].slice(2);$('victim').value=item[2];$('special').value='';$('speed').value='1';
    Clay.mode=$('mode').value='cinematic'
