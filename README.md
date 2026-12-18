@@ -4,9 +4,9 @@ Xadrez brasileiro em Three.js. Use Node 22.12+ ou Node 24. No Windows, abra Inic
 
 - Execute `npm install --ignore-scripts` e `npm run dev` para abrir a prévia local.
 - Edite src. O servidor recompila e recarrega a página após os testes. Uma partida online pode ser interrompida no recarregamento.
-- Use `npm test` para montar dist/index.html e verificar as regras e os 324 cenários com renderizador simulado.
+- Use `npm test` para montar dist/index.html e verificar as regras, as articulações, 324 cenários e cinco demonstrações com renderizador simulado.
 - Para uma publicação estática, use `npm test` como comando e dist como diretório de saída.
-- A biblioteca Three.js r159 vem do npm. O modo online carrega PeerJS por CDN.
+- O build incorpora Three.js r159, PeerJS 1.5.4, Fraunces e Nunito Sans com suas licenças. O HTML local roda com WebGL. Salas remotas precisam de internet e de uma origem HTTPS acessível aos dois jogadores.
 
 Use dev para trabalho em andamento. Promova versões revisadas para main. O servidor local acompanha edições no disco. Para receber mudanças do GitHub, use git pull --ff-only na branch desejada. O site de testes privado é publicado separadamente.
 
@@ -14,8 +14,25 @@ Use dev para trabalho em andamento. Promova versões revisadas para main. O serv
 
 Com o Git e Node 24 instalados, clone a branch dev e abra Iniciar-Live.cmd. Mantenha a janela aberta. A cada 30 segundos o servidor consulta origin/dev. Só aplica avanços diretos em src e Markdown quando a árvore está limpa. Mudanças de infraestrutura exigem revisão manual. Iniciar-DEV.cmd mantém somente a recarga local. O endereço local é http://127.0.0.1:5173/. O teste em Node usa um renderizador simulado. A publicação privada para celular é separada.
 
+## Web 0.2.0
+
+- **Jogar solo** oferece quatro níveis, escolha de lado e relógio. Em **Jogar com amigos** escolha **Dois neste aparelho** para alternar os turnos na mesma tela. A última partida local ou solo fica no armazenamento do navegador. Em salas por convite, mantenha a aba do anfitrião aberta. O visitante pode reentrar pelo mesmo link. A revanche começa quando os dois aceitam.
+- Toque numa peça para ler a orientação e ver as casas legais. Toque no destino para jogar. Para ver os personagens de perto, use **Coleção**. Durante um lance, **Cinema** aproxima a câmera. **Rever lance** repete o último movimento sem jogar de novo.
+- **Estúdio 3D** abre o laboratório. Acrescente `#entrega` ao endereço do jogo para abrir o motoboy com os cães. A preferência por movimento reduzido desliga a repetição automática. Para voltar ao xadrez tradicional use **Clássico** no menu inicial.
+- Veja [o histórico de versões web](CHANGELOG.md) para resultados e limites dos testes.
+
 ## Coleção 3D
 
-Em src, os arquivos p, n, q e k em JSON contêm as malhas simplificadas de caramelo, motoboy, onça e arara. O carregador em director.js lê posições Int16 divididas por 24000, índices Uint16 e cores sRGB Uint8 em Base64. As cores da arara vêm dos mapas de cor amostrados nos vértices. As demais são atribuídas às partes. Bispo e torre continuam procedurais. A galeria permite girar as peças com o dedo. Os modelos rígidos usam movimento de conjunto, sem esqueleto para membros individuais.
+Os arquivos em `src/` são derivados para o jogo. O peão é o caramelo (p), o cavalo é o motoboy (n), o bispo é a espada-de-são-jorge (b), a torre é o filtro (r), a rainha é a onça (q) e o rei é a arara (k). Em cada JSON, três cadeias Base64 guardam posições Int16 divididas por 24000, índices Uint16 e cores sRGB Uint8. A arara conserva a amostragem da textura do modelo original e usa uma deformação nas asas. O build confere os intervalos de vértices de `src/parts.json` antes de montar as outras cinco hierarquias. As poses e superfícies estão em `src/director.js`. Iluminação, câmera e tabuleiro ficam em `src/board3d.js`.
+
+### Regerar cinco derivados locais
+
+O repositório já inclui as versões leves. Para refazê-las, execute os comandos abaixo na raiz com Blender e Python com NumPy. Use um diretório intermediário vazio, fora do repositório. O Blender lê o GLB por partes de cada pasta e grava os dados de oclusão e geometria em NPZ. O segundo comando substitui os derivados e os intervalos em src. Revise as seis figuras e os dois times na coleção quando mudar de revisão dos GLBs. Mantenha os originais de fabricação, texturas originais e NPZ fora do Git.
+
+```sh
+blender -b -t 5 -noaudio -P art/bake.py -- "<pasta modelos-3d>" "<pasta temporária existente>"
+python art/paint.py "<pasta temporária existente>"
+npm test
+```
 
 O compartilhamento usa os recursos do navegador. Compartilhar uma URL de acesso restrito preserva a restrição do site.

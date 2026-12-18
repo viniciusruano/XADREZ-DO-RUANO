@@ -1,13 +1,14 @@
 {
   "name": "brazilian-core",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "scripts": {
     "dev": "node dev.mjs",
     "build": "node build.mjs",
     "test": "node build.mjs && node test.cjs dist/index.html"
   },
   "dependencies": {
+    "peerjs": "1.5.4",
     "three": "0.159.0"
   },
   "devDependencies": {

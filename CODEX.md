@@ -2,7 +2,13 @@
 
 Abra esta pasta no Codex. Leia AGENTS.md e README.md. A base de trabalho é dev. Use npm ci, npm test e npm run dev. A versão web está em src, a integração experimental fica em Unity. Preserve os modelos de fabricação fora do Git. As malhas leves estão em src/*.json.
 
-Prioridades de revisão
+## Prioridade atual — Web 0.2.0
+
+O foco do criador em 18/12/2026 é o app web. A Unity fica preservada. Comece por README.md, CHANGELOG.md e ANIMACOES.md. Valide `#entrega`, os dois times na coleção, uma partida local e uma solo antes de publicar. O link privado existente recebe apenas a saída estática com o mesmo controle de acesso. O envio para dev é independente.
+
+A nova onça usa o GLB v3 e pintura por vértices com rosetas no shader. Faltam a revisão artística do criador, voz final, medição em aparelho físico e teste com usuários em redes diferentes.
+
+## Histórico das prioridades anteriores
 1. Testar no Safari do iPhone em retrato. Conferir o som da entrega, as reações dos cães e o modo clássico.
 2. Validar duas contas e reconexão antes de abrir salas ao público.
 3. Revisar a onça com um novo arquivo de geometria e aprovar a voz do motoboy.

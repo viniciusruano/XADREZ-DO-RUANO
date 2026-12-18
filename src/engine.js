@@ -225,12 +225,18 @@ function negamax(st, depth, alpha, beta, ply) {
   return alpha;
 }
 
-// nível: 1 fácil, 2 médio, 3 difícil
+// 0 iniciante, 1 casual, 2 intermediário, 3 avançado
 function bestMove(st, level) {
   const depth = level === 1 ? 1 : level === 2 ? 2 : 4;
   const mv = orderMoves(legalMoves(st));
   if (!mv.length) return null;
   NODES = 0;
+  if (level === 0) {
+    // O iniciante procura capturas simples, sem antecipar a resposta.
+    const captures=mv.filter(m=>m.cap||m.promo);
+    const choices=captures.length&&Math.random()<.55?captures:mv;
+    return choices[Math.floor(Math.random()*choices.length)];
+  }
   if (level === 3) {
     let best = mv[0], alpha = -Infinity;
     for (const m of mv) {

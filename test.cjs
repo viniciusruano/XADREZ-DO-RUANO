@@ -1,6 +1,6 @@
 const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
 const html=fs.readFileSync(process.argv[2]||'Brazilian-Core.html','utf8');
-const scripts=[...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(Boolean);
+const scripts=[...html.matchAll(/<script(?! id="peerlib")[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).filter(Boolean);
 const noop=()=>{},nodes={},classes=()=>{let a=new Set();return{add:k=>a.add(k),remove:k=>a.delete(k),contains:k=>a.has(k),toggle:noop}};
 const ctx=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
 const el=()=>({classList:classes(),style:{},getContext:()=>ctx,appendChild:noop,addEventListener:noop,insertAdjacentHTML:noop,clientWidth:428,clientHeight:428,value:'',close:noop});
@@ -17,17 +17,19 @@ scripts.forEach((s,i)=>{
 vm.runInContext(`
 let time=0;
 const advance=(dt=50)=>frame(time+=dt);
-advance();assert.equal(T3.stats().pieces,32);
-for(const k of 'pnqk')for(const team of 'wb'){
+$('startModal').classList.remove('on');advance();assert.equal(T3.stats().pieces,32);
+assert.equal(scene.getObjectByName('lid').position.y.toFixed(3),'0.605');
+for(const k of 'pnbrqk')for(const team of 'wb'){
  const o=T3.figure(team+k);assert(o.children[0].userData.art);
- const g=o.children[0],joint=o.getObjectByName(({p:'tail',n:'front',q:'pawL',k:'torso'})[k]);
+ const g=o.children[0],joint=o.getObjectByName(({p:'tail',n:'front',q:'pawL',k:'torso',b:'leaf1',r:'lid'})[k]);
  assert(joint);T3.pose(g,k,.52,.37);
  if(k==='k')assert(joint.children[0].morphTargetInfluences[0]>.1);
+ else if(k==='r')assert(joint.position.y>.61);
  else assert(joint.rotation.toVector3?joint.rotation.toVector3().length():Math.abs(joint.rotation.x)+Math.abs(joint.rotation.y)>.01);
  assert(k==='q'?o.getObjectByName('stand').scale.x===1:o.getObjectByName('stand').scale.x<.1);
  T3.pose(g,k,-1,0);assert.equal(o.getObjectByName('stand').scale.x,1);
  const bounds=new THREE.Box3().setFromObject(o);
- assert(bounds.min.y>-.01&&bounds.max.y<1.5&&bounds.max.x<.51&&bounds.min.x>-.51,k);
+ assert(bounds.min.y>-.01&&bounds.max.y<1.5&&bounds.max.x<.51&&bounds.min.x>-.51,k+JSON.stringify(bounds));
 }
 function perft(s,d){return !d?1:legalMoves(s).reduce((a,m)=>a+perft(applyMove(s,m),d-1),0)}
 assert.equal(perft(initialState(),3),8902);
@@ -62,10 +64,40 @@ for(const id of ['ride','dog','check','hunt','water']){
  assert.equal(T3.stats().tracks,0);assert.equal(T3.stats().effects,0)
 }
 assert.equal(posKey(cur()),initial);
-Clay.lab=false;G.mode='local';$('startModal').classList.remove('on');
+Clay.lab=false;$('localGo').onclick();assert.equal(G.mode,'local');assert(!$('startModal').classList.contains('on'));
+for(const u of ['g1f3','b8c6']){
+ assert(canHumanMove());T3.onSquare(square(u.slice(0,2)));T3.onSquare(square(u.slice(2)));
+ advance();advance(3900);assert.equal(G.moves.at(-1).to,square(u.slice(2)))
+}
+newGame();
 for(const u of ['f2f3','e7e5','g2g4','d8h4']){assert(tryMove(square(u.slice(0,2)),square(u.slice(2))));advance();advance(3500)}
 assert.equal(G.over.win,'b');Clay.mode='casual';undo();assert(!G.over);
 G.mode='cpu';clock={w:.001,b:.001};stamp=-500;pauseUntil=0;tick();assert(G.over);
+// Only the opening sync accepts a whole history, and only through a legal final move.
+for(const level of [0,1,2,3]){
+ const st=initialState(),m=bestMove(st,level);
+ assert(legalMoves(st).some(x=>x.from===m.from&&x.to===m.to));
+}
+const bits=uci=>[square(uci.slice(0,2)),square(uci.slice(2)),''];
+const packets=['f2f3','e7e5','g2g4','d8h4'].map(bits);
+G.mode='online';G.human='b';newGame();waitingSync=true;
+const events={},sent=[];
+G.conn={open:true,on:(k,fn)=>events[k]=fn,send:d=>sent.push(d)};
+wire(G.conn);
+for(const list of [null,[null],[bits('e2e5')],[...packets,bits('b1c3')]]){
+ assert(!applyRemote(list));assert.equal(G.moves.length,0);assert(waitingSync);
+}
+assert(applyRemote(packets.slice(0,2)));assert(!waitingSync);
+const checkpoint=posKey(cur());
+for(const list of [[],packets,packets.slice(0,2),[bits('e2e4'),...packets.slice(1,3)],[...packets.slice(0,2),bits('h2h7')]]){
+ assert(!applyRemote(list));assert.equal(posKey(cur()),checkpoint);
+}
+assert(applyRemote(packets.slice(0,3)));assert(!applyRemote(packets)); // our turn
+advance();advance(4500);
+assert(tryMove(square('d8'),square('h4')));assert.equal(G.over.win,'b');
+$('endNew').onclick();assert(G.over);assert.equal(sent.at(-1).t,'again');
+events.data({t:'again',ply:4});assert(!G.over);assert.equal(G.moves.length,0);
+console.log('OK quatro níveis, sala, sincronização, histórico inválido e revanche');
 console.log('OK',count,'cenas, perft 8902, mate, roques, en passant, promoção, desfazer, relógio');
 `,scope);
 
