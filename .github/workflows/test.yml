@@ -19,3 +19,11 @@ jobs:
         with:
           name: Brazilian-Core
           path: dist/index.html
+  regras:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y mono-mcs
+      - run: mcs -out:Rules.exe Unity/Assets/Chess.cs Unity/RulesTest.cs && mono Rules.exe

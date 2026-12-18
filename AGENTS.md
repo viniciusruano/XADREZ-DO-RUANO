@@ -9,3 +9,5 @@ Brazilian Core é a primeira coleção. Golden City é a próxima coleção plan
 - Conexão. Facilite convites e compartilhamento. Respeite a privacidade das salas. Teste convites entre dispositivos antes de afirmar que funcionam.
 
 Use dev para mudanças. Execute npm test, revise os modelos na galeria e faça uma partida antes de promover para main. Registre limites reais dos testes. Mantenha o humor familiar por padrão até nova decisão. A frase “Bora jogar um Xadrezim?” é o slogan oficial.
+
+Para Unity, consultar Unity/NEXT_SESSION.md. Preservar Derived e testar Chess.cs com RulesTest.cs.

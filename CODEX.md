@@ -8,3 +8,5 @@ Prioridades de revisão
 3. Revisar a onça com um novo arquivo de geometria e aprovar a voz do motoboy.
 4. Medir desempenho e integrar o motor de regras ao cliente Unity antes de preparar TestFlight.
 5. Promover para main somente após revisão.
+
+A cena jogável é Unity/Assets/Partida.unity. Consultar Unity/UNITY_SETUP.md.

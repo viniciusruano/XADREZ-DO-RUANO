@@ -7,3 +7,12 @@ dist/
 *.stl
 *.3mf
 .openai/
+/Unity/Library/
+/Unity/Temp/
+/Unity/Logs/
+/Unity/obj/
+/Unity/UserSettings/
+/Unity/Builds/
+/Unity/*.csproj
+/Unity/*.sln*
+/Unity/MemoryCaptures/
