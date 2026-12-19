@@ -58,7 +58,7 @@ for(const type of ['ep','K','Q','promo']){
  $('special').value=type;$('special').onchange();$('speed').value='1';$('variant').value='1';$('promote').value='q';
  preview();assert(T3.stats().tracks>0,type);advance();advance(3000);assert.equal(T3.stats().pieces,['K','Q'].includes(type)?2:1);
 }
-for(const id of ['duel','race','leaves','pounce','jets','spots','ride','bone','ball','box','dog','check','hunt','water']){
+for(const id of ['bowl','stick','parcel','spray','duel','race','leaves','pounce','jets','spots','ride','bone','ball','box','dog','check','hunt','water']){
  $('demo').value=id;$('demo').onchange();preview();assert(T3.stats().tracks>0,id);advance();
  for(let j=0;j<20;j++)advance(T3.duration/19);
  assert.equal(T3.stats().tracks,0);assert.equal(T3.stats().effects,0)

@@ -212,13 +212,17 @@ function rival(victim,m,v,p){
   victim.position.copy(p);g.rotation.order='YXZ';
   g.rotation.y=heading(dir)+Math.PI;
   if(dog){
-   victim.position.addScaledVector(dir,(-.27+.37*Math.cos(angle))*beat(t,.08,.25))
-    .addScaledVector(side,-.36*Math.sin(angle)+sign*.74*exit);
-   victim.position.y+=.22*pulse*Math.cos(t*22)**2;
-   g.rotation.y+=angle+sign*1.5*exit;
-   r.tail.rotation.y=.94*Math.sin(42*t);
-   r.earL.rotation.z-=.57*pulse;r.earR.rotation.z+=.57*pulse;
-   r.head.rotation.z=.25*Math.sin(t*32)*pulse;
+   const duel=dogDuel(t,v,dir,p,sqPos(m.from));
+   victim.position.copy(duel.defender);
+   g.rotation.y=heading(duel.attacker.clone().sub(duel.defender));
+   victim.position.y+=.12*duel.counter+.12*duel.flee;
+   r.torso.rotation.x=.24*duel.crouch-.39*duel.counter;
+   r.head.rotation.x=.18*duel.crouch;
+   r.tail.rotation.y=.24*Math.sin(32*t);
+   r.earL.rotation.z=-.64*duel.crouch;r.earR.rotation.z=.64*duel.crouch;
+   r.pawL.rotation.x=-.79*duel.counter;r.pawR.rotation.x=-.56*duel.counter;
+   g.rotation.y+=turnDelta(heading(duel.exit)-g.rotation.y)*duel.flee;
+   g.rotation.z=.16*sign*duel.flee;
   }else if(bike){
    const drift=beat(t,.28,.81),lean=bell(t,.35,.88);
    victim.position.addScaledVector(side,-sign*(.49*drift+.34*exit)).addScaledVector(dir,-.72*exit);
@@ -238,8 +242,56 @@ function rival(victim,m,v,p){
    const phase=i*Math.PI/6+angle,amp=bell(t,.23+.015*i,.8+.012*i),water=k==='r';
    o.position.copy(p).addScaledVector(dir,-.23+.58*Math.cos(phase)*amp).addScaledVector(side,.53*Math.sin(phase)*amp);
    o.position.y+=.18+(water?1.18:dog?.42:.68)*amp*(.7+.13*(i%4));
-   o.scale.setScalar(amp*(dog?1.42:.87));o.rotation.z=phase;
+   o.scale.setScalar(.048*amp*(dog?1.42:.87));o.rotation.z=phase;
   });
   victim.scale.setScalar(Math.max(.001,1-beat(t,.74,.94)));
+ }
+}
+
+// Shared choreography keeps both muzzles facing one another before the winner takes the square.
+function dogDuel(t,v,dir,p,from){
+ const side=sideOf(dir),sign=v===1?-1:1;
+ const approach=beat(t,0,.25),circle=beat(t,.25,.52),strike=bell(t,.48,.72);
+ const counter=bell(t,.32,.52),win=bell(t,.73,.98),flee=beat(t,.68,.96);
+ const angle=sign*(v===2?Math.PI*1.2:Math.PI*.65)*Math.sin(Math.PI*circle);
+ const axis=dir.clone().multiplyScalar(Math.cos(angle)).addScaledVector(side,Math.sin(angle));
+ const center=p.clone().addScaledVector(dir,-.35);
+ const gap=.46-.12*strike-.11*counter;
+ const attacker=center.clone().addScaledVector(axis,-gap);
+ attacker.lerp(from,1-approach).lerp(p,beat(t,.72,.98));
+ const exit=side.clone().multiplyScalar(sign).addScaledVector(dir,.75).normalize();
+ const defender=center.clone().addScaledVector(axis,gap);
+ defender.lerp(p,1-approach).addScaledVector(exit,1.35*flee);
+ return {attacker,defender,exit,strike,counter,win,flee,crouch:bell(t,.15,.7)};
+}
+
+// Pair-specific responses use the captured figure, with no changes to the chess position.
+function specialEncounter(victim,m,v,p){
+ const k=m.cap[1],actor=m.piece[1],g=victim.children[0],dir=p.clone().sub(sqPos(m.from)).normalize(),side=sideOf(dir);
+ const sign=v===1?-1:1;
+ victim.userData.riding=true;
+ return t=>{
+  const focus=bell(t,.18,.64),exit=beat(t,.61,.95);
+  pose(g,k,t,focus,0,false,v);
+  victim.position.copy(p).addScaledVector(side,sign*.85*exit);
+  g.rotation.y=heading(dir)+Math.PI+sign*1.5*exit;
+  const r=rigs.get(g);
+  if(k==='p'){
+    r.head.rotation.x=-.44*focus;r.tail.rotation.y=.77*Math.sin(32*t);victim.position.y+=.21*bell(t,.56,.84);
+    r.pawL.rotation.x=-.52*focus;r.pawR.rotation.x=.19*focus;
+  }else if(k==='r'){
+    r.lid.position.y+=.23*focus;r.tap.rotation.z+=.95*focus;g.rotation.z=sign*.54*exit;
+  }else if(k==='q'){
+    r.head.rotation.y=.78*focus;r.head.rotation.x=.29*focus;r.tail.rotation.y=.75*Math.sin(t*17)*focus;
+    victim.position.y+=.17*bell(t,.56,.79);
+  }else if(k==='n'){
+    r.helmet.rotation.y=sign*.72*focus;g.rotation.z=sign*.35*exit;victim.position.addScaledVector(dir,.68*exit);
+  }else if(k==='b'){
+    for(let j=1;j<=5;j++)r['leaf'+j].rotation.z+=.56*Math.sin(j*.8+t*17)*focus;
+    victim.position.y+=.25*bell(t,.62,.86);
+  }else if(k==='k'){
+    victim.position.y+=.57*bell(t,.4,.86);
+  }
+  victim.scale.setScalar(Math.max(.001,1-beat(t,.77,.96)));
  }
 }

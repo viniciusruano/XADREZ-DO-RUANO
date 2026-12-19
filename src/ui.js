@@ -56,7 +56,7 @@ function tone(notes,d,type){
 const names={n:'Motoboy',p:'Caramelo',b:'Espada-de-são-jorge',r:'Filtro de barro',q:'Onça',k:'Arara'};
 const examples={n:'b1c3',p:'e2e4',b:'c1g5',r:'a1a6',q:'d1h5',k:'e1e2',K:'e1g1',Q:'e1c1',ep:'e5d6',promo:'e7e8'};
 const square=s=>/^[a-h][1-8]$/.test(s)?(8-Number(s[1]))*8+'abcdefgh'.indexOf(s[0]):-1;
-const sceneLinks={'#duelo':'duel','#racha':'race','#folhas':'leaves','#bote':'pounce','#fontes':'jets','#pintas':'spots','#entrega':'ride','#petisco':'bone','#bolinha':'ball','#encomenda':'box','#perseguicao':'dog'};
+const sceneLinks={'#tigela':'bowl','#graveto':'stick','#caixa':'parcel','#banho':'spray','#duelo':'duel','#racha':'race','#folhas':'leaves','#bote':'pounce','#fontes':'jets','#pintas':'spots','#entrega':'ride','#petisco':'bone','#bolinha':'ball','#encomenda':'box','#perseguicao':'dog'};
 let beforeStudio;
 function openLab(demo){
  if(G.mode==='online'||G.thinking||Clay.lab)return;
@@ -114,7 +114,7 @@ function boot(){
    document.body.classList.remove('lab');$('studio').hidden=true;render();if(prior)showStart('startHome');stamp=performance.now()};
  $('demo').onchange=()=>{
    const type=$('demo').value;
-   const item={duel:['p','d4e5','p'],race:['n','c3d5','n'],leaves:['b','b2g7','b'],pounce:['q','a1f6',''],jets:['r','a1a6','r'],spots:['q','a1f6','q'],bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
+   const item={duel:['p','d4e5','p'],race:['n','c3d5','n'],leaves:['b','b2g7','b'],pounce:['q','a1f6',''],jets:['r','a1a6','r'],spots:['q','a1f6','q'],bowl:['p','d4e5','r'],stick:['b','b2g7','p'],parcel:['n','c3d5','q'],spray:['r','a1a6','p'],bone:['n','c3d5','p'],ball:['n','c3d5','p'],box:['n','c3d5','p'],ride:['n','c3d5',''],dog:['p','d4e5','n'],check:['p','d3d4',''],hunt:['q','a1h8',''],water:['b','b2g7','r']}[$('demo').value];
    if(!item)return;
    if(Clay.lab&&sceneLinks[location.hash]){
      const fragment=Object.keys(sceneLinks).find(hash=>sceneLinks[hash]===type);

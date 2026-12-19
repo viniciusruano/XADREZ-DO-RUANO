@@ -1,5 +1,13 @@
 # Xadrezim Web
 
+## 0.5.0 · 18/12/2026
+
+- A rainha é derivada diretamente do arquivo indicado pelo criador, RAINHA - ONÇA.obj. A versão web possui 22.490 vértices e 33.979 triângulos. Mantém o relevo das manchas, coroa, esculturas e cores por equipe. O script art/queen_obj.py reproduz a conversão por Blender.
+- Retirada a fala sintetizada do motoboy. Duas buzinas de 180 ms separadas por 75 ms de silêncio são disparadas na conclusão do trajeto.
+- Caramelos se encaram, cercam, reagem às investidas e finalizam com o vencedor tomando a casa. O modo casual e cinematográfico dão mais tempo às disputas.
+- Novas reações para confrontos entre tipos diferentes e quatro demonstrações (tigela, graveto, encomenda da onça e banho). A poeira do duelo voltou à escala da cena.
+- npm test passou com 324 cenários e 18 demonstrações. Coleção e duelo conferidos em Chromium. Pendência de avaliação de fluidez e qualidade de áudio em aparelho físico.
+
 ## 0.4.0 · 18/12/2026
 
 - A sala com dois assentos substitui o PeerJS. D1 armazena a posição, histórico e revisão. O servidor verifica a identidade da vaga, o turno e as regras. Conflitos de revisão levam à sincronização. O código de seis dígitos não contém a chave de nenhum dos participantes.
