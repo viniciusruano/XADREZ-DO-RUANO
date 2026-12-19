@@ -392,6 +392,31 @@ function clayMaterial(k){
       float rings=min(min(abs(cp.y-.375),abs(cp.y-.623)),abs(cp.y-.874));
       diffuseColor.rgb*=mix(vec3(.55,.11,.12),vec3(1.),smoothstep(.012,.015,rings));
     }
+    if(vPaint>7.5 && vPaint<8.5){
+      float chest=smoothstep(.085,.19,cp.z)*smoothstep(.24,.37,cp.y)*(1.-smoothstep(.66,.74,cp.y));
+      float innerLeg=(1.-smoothstep(.015,.075,abs(cp.x)))*smoothstep(.20,.40,cp.y)*(1.-smoothstep(.50,.63,cp.y));
+      float cream=max(chest*.58,innerLeg*.38);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.87,.72,.50),cream);
+      float theta=atan(cp.x,cp.z+.02);
+      vec2 p=vec2(theta*2.8,cp.y*13.5);
+      p.x+=.47*mod(floor(p.y),2.)+.15*sin(cp.y*30.);
+      vec2 cell=floor(p),uv=fract(p)-.5;
+      float seed=fract(sin(dot(cell,vec2(27.19,43.77)))*15345.12);
+      uv+=.10*vec2(sin(seed*43.),cos(seed*27.));
+      float ang=atan(uv.y,uv.x);
+      float d=length(uv*vec2(1.,.93))+.026*sin(ang*3.+seed*5.)+.014*sin(ang*7.);
+      float outer=1.-smoothstep(.22,.26,d);
+      float inner=smoothstep(.115,.165,d);
+      float breaks=smoothstep(-.93,-.45,sin(ang*3.+seed*7.));
+      float edgeMask=outer*inner*mix(.55,1.,breaks);
+      float center=outer*(1.-inner)*.28;
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.075,.022),center*(1.-cream*.7));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.012,.006,.004),edgeMask*.98*(1.-cream*.46));
+    }
+    if(vPaint>7.5 || (vPaint>2.5 && vPaint<3.5)){
+      float fur=fract(sin(dot(floor(cp*vec3(620.,150.,620.)),vec3(14.57,34.91,19.24)))*41732.12);
+      diffuseColor.rgb*=1.+.14*grain*(fur-.5);
+    }
     if(vPaint>2.5 && vPaint<3.5){
       vec2 p=cp.xy*24.;
       float d=length(fract(p+.16*sin(p.yx))-.5);
@@ -400,7 +425,8 @@ function clayMaterial(k){
     }
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-    if(vPaint>4.5)roughnessFactor=vPaint<5.5?.23:.39;
+    if(vPaint>4.5 && vPaint<7.5)roughnessFactor=vPaint<5.5?.23:.39;
+    if(vPaint>7.5)roughnessFactor=.89;
   `).replace('#include <opaque_fragment>',`
     float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
     outgoingLight+=vec3(.14,.084,.041)*edge;
@@ -419,11 +445,20 @@ function rigTemplate(k,geo,mat,parts){
  for(const [,count] of ranges)ends.push(total+=count);
  if(total!==geo.attributes.position.count)throw Error('Modelo incompatível '+k);
  const detail=ranges.flatMap(([,count,part])=>Array(count).fill(
-  part==='onca_corpo'||part==='pata'?8:part?.startsWith('corpo_')?2:part==='onca_cabeca'?3:part==='coleira'?4:part==='motoboy_viseira'?5:part==='motoboy_capacete'?6:part==='moto_farol'?7:0));
+  part==='spot'?9:part==='focinho'?10:part==='onca_corpo'||part==='pata'?8:part?.startsWith('corpo_')?2:part==='onca_cabeca'?3:part==='coleira'?4:part==='motoboy_viseira'?5:part==='motoboy_capacete'?6:part==='moto_farol'?7:0));
  const list={};
+ // Shorten the remaining perch above the feet, leaving the tail and crown intact.
+ if(k==='k'){
+  const vertices=geo.attributes.position;
+  for(let i=4842;i<7605;i++){
+   const y=vertices.getY(i);
+   if(y>.34)vertices.setY(i,.34+(y-.34)*.15);
+  }
+ }
  for(let j=0;j<geo.index.count;j+=3){
    const v=geo.index.array[j],id=ends.findIndex(x=>x>v);
-   if(ranges[id][2]==='base')continue;
+   // The final king span is a detached decorative branch behind the tail.
+   if(ranges[id][2]==='base'||(k==='k'&&id===5))continue;
    const name=ranges[id][0];
    (list[name]??=[]).push(v,geo.index.array[j+1],geo.index.array[j+2]);
  }

@@ -1,5 +1,11 @@
 # Xadrezim Web
 
+## Revisão visual posterior à 0.5.0
+
+- Rainha: rosetas procedurais complementares, pelagem fosca e gradação de cor.
+- Rei: removido o galho traseiro isolado e reduzida a altura do poleiro.
+- Validados 324 cenários e coleção em Chromium.
+
 ## 0.5.0 · 18/12/2026
 
 - A rainha é derivada diretamente do arquivo indicado pelo criador, RAINHA - ONÇA.obj. A versão web possui 22.490 vértices e 33.979 triângulos. Mantém o relevo das manchas, coroa, esculturas e cores por equipe. O script art/queen_obj.py reproduz a conversão por Blender.
