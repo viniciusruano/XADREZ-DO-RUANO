@@ -441,42 +441,30 @@ function clayMaterial(k){
       vec3 weights=pow(abs(n),vec3(8.));
       weights/=max(.0001,weights.x+weights.y+weights.z);
       float front=smoothstep(.025,.145,cp.z);
-      float chest=front*(1.-smoothstep(.041,.143,abs(cp.x+.012)));
-      float jaw=front*(1.-smoothstep(.78,.86,cp.y));
-      float cream=body?chest*.84:paw?front*(1.-smoothstep(.035,.09,abs(cp.x)))*.64:face?jaw*.94:.85;
+      // Warm ochre glaze of the supplied painted figurine.
       vec3 coat=diffuseColor.rgb;
       coat*=.9+.10*sin(cp.y*17.+cp.z*22.)+.05*sin(cp.x*29.+cp.y*33.);
-      coat=mix(coat,vec3(.79,.71,.58),cream);
-      float scale=face?24.5:paw?20.5:throat?18.:13.6;
+      coat*=vec3(1.,.76,.53);
+      float scale=face?27.:paw?21.:11.4;
       vec3 pattern=jaguarPattern(cp,weights,scale);
-      // Smaller solid spots cover head, lower legs, throat and white underparts.
-      float solid=face||paw||throat?1.:smoothstep(.44,.83,cream);
+      float solid=face||paw?1.:0.;
       float pigment=mix(pattern.x,pattern.z,solid);
       float center=pattern.y*(1.-solid);
       coat=mix(coat,coat*vec3(.71,.51,.33),center*.47);
 
       if(face){
         vec2 xy=cp.xy;
-        // Pale cheek patches and muzzle, dark whisker follicles around the original nose.
-        float mask=front*max(jaguarEllipse(xy,vec2(-.075,.797),vec2(.065,.042)),
-                             jaguarEllipse(xy,vec2(.014,.820),vec2(.058,.038)));
-        coat=mix(coat,vec3(.82,.74,.60),mask*.92);
-        pigment*=1.-mask*.86;
-        float whisker=0.;
-        for(int i=0;i<3;i++){
-          float u=float(i);
-          whisker=max(whisker,jaguarEllipse(xy,vec2(-.065-.012*u,.807-.005*u),vec2(.004,.004)));
-          whisker=max(whisker,jaguarEllipse(xy,vec2(.012+.012*u,.818+.002*u),vec2(.004,.004)));
-        }
-        pigment=max(pigment,whisker*front*.91);
+        float muzzle=front*(1.-smoothstep(.81,.85,xy.y));
+        pigment*=1.-muzzle;
         // Leave the eye sockets clear of random spots. The eyes are separate curved meshes.
-        float socket=max(jaguarEllipse(xy,vec2(-.078,.855),vec2(.026,.018)),
-                         jaguarEllipse(xy,vec2(.024,.882),vec2(.026,.018)))*front;
-        pigment*=1.-socket*.82;
+        float socket=max(jaguarEllipse(xy,vec2(-.078,.855),vec2(.034,.022)),
+                         jaguarEllipse(xy,vec2(.024,.882),vec2(.034,.022)))*front;
+        pigment*=1.-socket;
         coat=mix(coat,vec3(.008,.006,.004),pigment*.98);
       }else{
         coat=mix(coat,vec3(.007,.005,.003),pigment*.98);
       }
+      if(throat)coat=vec3(.95,.51,.045);
       // Short guard-hairs follow the longitudinal fur direction. Fine grain is filtered
       // at board distance so the coat does not shimmer during motion.
       float hairs=fract(sin(dot(floor(cp*vec3(1120.,235.,1120.)),vec3(14.57,34.91,19.24)))*41732.12);
@@ -486,38 +474,24 @@ function clayMaterial(k){
     }
     if(nose){
       float pores=fract(sin(dot(floor(cp*1400.),vec3(31.1,23.7,19.5)))*15365.1);
-      diffuseColor.rgb=vec3(.035,.018,.014)*(1.+grain*.23*(pores-.5));
+      diffuseColor.rgb=vec3(.009,.006,.004)*(1.+grain*.23*(pores-.5));
     }
     if(vPaint>12.5 && vPaint<13.5){
-      vec2 eye=cp.xy;
-      // A single head-space gaze: both round pupils share the same optical axis.
-      vec2 gaze=vec2(eye.x,eye.y*.5172);
-      float dist=length(gaze),azimuth=atan(gaze.y,gaze.x);
-      float eyeEdge=smoothstep(.82,.99,length(eye));
-      // Jaguars have dark corners and little exposed sclera.
-      vec3 surround=mix(vec3(.059,.043,.025),vec3(.009,.006,.004),eyeEdge);
-      float irisMask=1.-smoothstep(.65,.70,dist);
-      float rays=.5+.5*sin(azimuth*47.+sin(azimuth*17.)*1.8+dist*41.);
-      float secondary=.5+.5*sin(azimuth*29.-dist*23.);
-      vec3 iris=mix(vec3(.145,.104,.035),vec3(.43,.34,.115),.24+.48*rays+.22*secondary);
-      iris=mix(iris,vec3(.085,.060,.018),smoothstep(.28,.49,dist)*.20);
-      iris=mix(iris,vec3(.018,.014,.008),smoothstep(.61,.70,dist)*.88);
-      float pupil=1.-smoothstep(.283,.304,dist);
-      vec3 eyeball=mix(surround,iris,irisMask);
-      eyeball=mix(eyeball,vec3(.0025,.0022,.0018),pupil);
-      // Upper lid casts a soft shadow across the top of both irises; an identical
-      // catchlight gives the paired eyes consistent direction under moving lighting.
-      float lidShade=smoothstep(.28,.85,eye.y);
-      eyeball*=1.-lidShade*.45;
-      float catchlight=1.-smoothstep(.029,.047,length(gaze-vec2(-.115,.145)));
-      float secondaryLight=1.-smoothstep(.014,.026,length(gaze-vec2(.14,.08)));
-      diffuseColor.rgb=mix(eyeball,vec3(.89,.90,.83),catchlight*.76+secondaryLight*.24);
+      // Black glass, narrow warm crescent and one high white reflection.
+      vec2 eye=vec2(cp.x,cp.y*.51);
+      float lens=length(eye-vec2(0.,-.055));
+      float crescent=smoothstep(.43,.53,lens)*(1.-smoothstep(.54,.66,lens))
+                    *smoothstep(.04,.28,eye.y-eye.x*.24);
+      vec3 glass=vec3(.002,.0016,.0013)+vec3(.135,.11,.074)*crescent;
+      vec2 shine=(eye-vec2(.105,.125))*vec2(1.,1.12);
+      float glint=1.-smoothstep(.115,.188,length(shine));
+      diffuseColor.rgb=mix(glass,vec3(2.4,2.6,2.9),glint);
     }
     `:''}
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     if(vPaint>4.5 && vPaint<7.5)roughnessFactor=vPaint<5.5?.23:.39;
-    if(vPaint>7.5)roughnessFactor=vPaint>12.5?.38:vPaint>11.5?.39:.85;
+    if(vPaint>7.5)roughnessFactor=vPaint>12.5?.57:vPaint>11.5?.39:.85;
   `).replace('#include <opaque_fragment>',`
     float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
     outgoingLight+=vec3(.14,.084,.041)*edge*(vPaint>12.5?.10:1.);
@@ -536,7 +510,7 @@ function jaguarEyes(head,material){
  const surface=new THREE.Mesh(head.children[0].geometry,material);
  const raycaster=new THREE.Raycaster(), direction=new THREE.Vector3(0,0,-1);
  const tilt=Math.atan2(.027,.102), c=Math.cos(tilt), s=Math.sin(tilt);
- const rings=12,segments=44,width=.0174,height=.009;
+ const rings=12,segments=44,width=.023,height=.0117;
  // The optical axes are common in head space; eyelids follow each socket's sculpt.
  for(const [cx,cy] of [[-.078,.855],[.024,.882]]){
   function project(u,v){
@@ -561,7 +535,9 @@ function jaguarEyes(head,material){
    for(let col=0;col<=segments;col++){
     const angle=col*2*Math.PI/segments,sine=Math.sin(angle);
     const u=rad*Math.cos(angle);
-    const v=rad*sine*(.70+.30*Math.abs(sine))*(sine>0?.86:1.04);
+    const outer=cx<0?-u:u;
+    const v=rad*sine*Math.pow(Math.abs(sine),.57)*(sine>0?1.12:.76)
+           +outer*.135-.26*u*u;
     const point=project(u,v);
     const surfaceZ=point.z??plane(u,v);
     const dome=.0038*(1-rad*rad);
@@ -674,15 +650,6 @@ function rigTemplate(k,geo,mat,parts){
  }else if(k==='q'){
   const h=joint(torso,'head',-.035,.742,.08);
   jaguarEyes(h,mat);
-  const whiskerMat=new THREE.MeshStandardMaterial({color:'#e5d7bc',roughness:.88});
-  for(const side of [-1,1]){
-   for(let i=0;i<3;i++){
-    const x=side<0?-.067:.025,y=(side<0?.805:.819)+.006*i,z=side<0?.199:.205;
-    const point=(a,b,c)=>new THREE.Vector3(a+.035,b-.742,c-.08);
-    const curve=new THREE.QuadraticBezierCurve3(point(x,y,z),point(x+side*.046,y+.010-i*.008,z+.015),point(x+side*(.081+.009*i),y-.018*i,z-.005));
-    h.add(new THREE.Mesh(new THREE.TubeGeometry(curve,9,.00145,4,false),whiskerMat));
-   }
-  }
   joint(torso,'tail',-.14,.21,-.11);joint(h,'crown',-.05,.89,.04);
   joint(torso,'pawL',.062,.48,.12);joint(torso,'pawR',-.052,.45,.12);
  }else if(k==='b'){
