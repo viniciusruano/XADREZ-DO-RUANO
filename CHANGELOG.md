@@ -1,5 +1,9 @@
 # Xadrezim Web
 
+## Olhar natural da onça
+
+- Pupilas centradas no mesmo eixo óptico, córnea suavizada, pálpebra superior mais fechada, íris maiores em âmbar-oliva com limbo e reflexos discretos. Preservado o rosto e o restante da escultura.
+
 ## Olhos da rainha
 
 - Olhos reconstruídos em superfícies tridimensionais curvas seguindo o rosto, alinhados pela inclinação da cabeça, com íris âmbar, pupilas redondas e pálpebras. Verificados 324 cenários e os dois times no Chromium.

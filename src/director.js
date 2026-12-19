@@ -490,30 +490,37 @@ function clayMaterial(k){
     }
     if(vPaint>12.5 && vPaint<13.5){
       vec2 eye=cp.xy;
-      // Both eyes use the same proportions and look along the same direction.
-      vec2 irisPos=vec2(eye.x-.016,eye.y*.61);
-      float irisDistance=length(irisPos),irisAngle=atan(irisPos.y,irisPos.x);
-      float eyeEdge=smoothstep(.79,.99,length(eye));
-      vec3 lid=mix(vec3(.18,.105,.041),vec3(.012,.006,.004),eyeEdge);
-      float irisMask=1.-smoothstep(.62,.67,irisDistance);
-      float irisRays=.5+.5*sin(irisAngle*42.+sin(irisAngle*13.)*1.6+irisDistance*48.);
-      vec3 irisColor=mix(vec3(.24,.15,.045),vec3(.56,.38,.13),.37+.46*irisRays);
-      float irisRim=smoothstep(.57,.66,irisDistance);
-      irisColor=mix(irisColor,vec3(.023,.015,.007),irisRim*.92);
-      float pupil=1.-smoothstep(.25,.275,irisDistance);
-      diffuseColor.rgb=mix(lid,irisColor,irisMask);
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.003,.002),pupil);
-      float catchlight=1.-smoothstep(.026,.044,length(irisPos-vec2(-.13,.165)));
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.93,.83),catchlight*.83);
+      // A single head-space gaze: both round pupils share the same optical axis.
+      vec2 gaze=vec2(eye.x,eye.y*.5172);
+      float dist=length(gaze),azimuth=atan(gaze.y,gaze.x);
+      float eyeEdge=smoothstep(.82,.99,length(eye));
+      // Jaguars have dark corners and little exposed sclera.
+      vec3 surround=mix(vec3(.059,.043,.025),vec3(.009,.006,.004),eyeEdge);
+      float irisMask=1.-smoothstep(.65,.70,dist);
+      float rays=.5+.5*sin(azimuth*47.+sin(azimuth*17.)*1.8+dist*41.);
+      float secondary=.5+.5*sin(azimuth*29.-dist*23.);
+      vec3 iris=mix(vec3(.145,.104,.035),vec3(.43,.34,.115),.24+.48*rays+.22*secondary);
+      iris=mix(iris,vec3(.085,.060,.018),smoothstep(.28,.49,dist)*.20);
+      iris=mix(iris,vec3(.018,.014,.008),smoothstep(.61,.70,dist)*.88);
+      float pupil=1.-smoothstep(.283,.304,dist);
+      vec3 eyeball=mix(surround,iris,irisMask);
+      eyeball=mix(eyeball,vec3(.0025,.0022,.0018),pupil);
+      // Upper lid casts a soft shadow across the top of both irises; an identical
+      // catchlight gives the paired eyes consistent direction under moving lighting.
+      float lidShade=smoothstep(.28,.85,eye.y);
+      eyeball*=1.-lidShade*.45;
+      float catchlight=1.-smoothstep(.029,.047,length(gaze-vec2(-.115,.145)));
+      float secondaryLight=1.-smoothstep(.014,.026,length(gaze-vec2(.14,.08)));
+      diffuseColor.rgb=mix(eyeball,vec3(.89,.90,.83),catchlight*.76+secondaryLight*.24);
     }
     `:''}
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     if(vPaint>4.5 && vPaint<7.5)roughnessFactor=vPaint<5.5?.23:.39;
-    if(vPaint>7.5)roughnessFactor=vPaint>12.5?.28:vPaint>11.5?.39:.85;
+    if(vPaint>7.5)roughnessFactor=vPaint>12.5?.38:vPaint>11.5?.39:.85;
   `).replace('#include <opaque_fragment>',`
     float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
-    outgoingLight+=vec3(.14,.084,.041)*edge;
+    outgoingLight+=vec3(.14,.084,.041)*edge*(vPaint>12.5?.10:1.);
     if(vPaint>4.5 && vPaint<5.5){
       float sky=smoothstep(.26,.36,normal.y)*(1.-smoothstep(.51,.62,normal.y));
       outgoingLight+=vec3(.28,.51,.69)*(.62*sky+edge*.62);
@@ -529,29 +536,49 @@ function jaguarEyes(head,material){
  const surface=new THREE.Mesh(head.children[0].geometry,material);
  const raycaster=new THREE.Raycaster(), direction=new THREE.Vector3(0,0,-1);
  const tilt=Math.atan2(.027,.102), c=Math.cos(tilt), s=Math.sin(tilt);
- const rings=10,segments=40;
+ const rings=12,segments=44,width=.0174,height=.009;
+ // The optical axes are common in head space; eyelids follow each socket's sculpt.
  for(const [cx,cy] of [[-.078,.855],[.024,.882]]){
-  const xyz=[], colors=[], sculpt=[],indices=[];
-  const center=new THREE.Vector3(cx+.035,cy-.742,.6);
-  raycaster.set(center,direction);
-  const centerHit=raycaster.intersectObject(surface,false)[0];
-  if(!centerHit)continue;
+  function project(u,v){
+   const dx=u*width,dy=v*height;
+   const x=cx+c*dx-s*dy+.035,y=cy+s*dx+c*dy-.742;
+   raycaster.set(new THREE.Vector3(x,y,.6),direction);
+   const hit=raycaster.intersectObject(surface,false)[0];
+   return {x,y,z:hit?.point.z};
+  }
+  const center=project(0,0);
+  if(center.z===undefined)continue;
+  // Estimate a smooth corneal plane from four samples. The pupil-bearing interior
+  // is continuous even when the original sculpt has uneven triangles or shallow dents.
+  const sample=(u,v)=>project(u,v).z??center.z;
+  const du=(sample(.60,0)-sample(-.60,0))/1.2;
+  const dv=(sample(0,.60)-sample(0,-.60))/1.2;
+  const plane=(u,v)=>center.z+du*u+dv*v;
+  const samples=[],xyz=[],colors=[],sculpt=[],indices=[];
+  let lift=.0008;
   for(let row=0;row<=rings;row++){
    const rad=row/rings;
    for(let col=0;col<=segments;col++){
-    const angle=col*2*Math.PI/segments;
-    const u=rad*Math.cos(angle),v=rad*Math.sin(angle)*(.76+.24*Math.abs(Math.sin(angle)));
-    const dx=u*.018,dy=v*.0105;
-    const x=cx+c*dx-s*dy+.035,y=cy+s*dx+c*dy-.742;
-    raycaster.set(new THREE.Vector3(x,y,.6),direction);
-    const hit=raycaster.intersectObject(surface,false)[0];
-    const z=(hit?hit.point.z:centerHit.point.z)+.0014+.0040*(1-rad*rad);
-    xyz.push(x,y,z);colors.push(1,1,1);sculpt.push(u,v,0,13);
+    const angle=col*2*Math.PI/segments,sine=Math.sin(angle);
+    const u=rad*Math.cos(angle);
+    const v=rad*sine*(.70+.30*Math.abs(sine))*(sine>0?.86:1.04);
+    const point=project(u,v);
+    const surfaceZ=point.z??plane(u,v);
+    const dome=.0038*(1-rad*rad);
+    if(rad<=.70)lift=Math.max(lift,surfaceZ-plane(u,v)-dome+.001);
+    samples.push({u,v,rad,point,surfaceZ,dome});
     if(row<rings&&col<segments){
      const a=row*(segments+1)+col,b=a+segments+1;
      indices.push(a,b,b+1,a,b+1,a+1);
     }
    }
+  }
+  for(const {u,v,rad,point,surfaceZ,dome} of samples){
+   const blend=THREE.MathUtils.smoothstep(rad,.56,1);
+   const cornea=plane(u,v)+lift+dome;
+   // Smooth central lens, then wrap only the peripheral edge back onto the head.
+   const z=Math.max(surfaceZ+.00075,THREE.MathUtils.lerp(cornea,surfaceZ+.0009,blend));
+   xyz.push(point.x,point.y,z);colors.push(1,1,1);sculpt.push(u,v,0,13);
   }
   const eye=new THREE.BufferGeometry();
   eye.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
