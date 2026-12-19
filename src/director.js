@@ -367,7 +367,45 @@ function clayMaterial(k){
   const header='varying vec3 vClay; varying float vPaint;\n';
   shader.vertexShader=header+'attribute vec4 sculpture;\n'+shader.vertexShader.replace('#include <begin_vertex>',
     '#include <begin_vertex>\n vClay=sculpture.xyz;vPaint=sculpture.w;');
-  shader.fragmentShader=header+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  const jaguarShader=k==='q'?`
+    float jaguarHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    // A repeat-free coat pattern. Each rosette has its own placement, size, lobes and dots.
+    vec3 jaguarMark(vec2 uv){
+      uv+=vec2(.22*sin(uv.y*1.73)+.14*sin(uv.x*.93+uv.y*.82),.17*sin(uv.x*2.1));
+      vec2 cell=floor(uv), local=fract(uv)-.5;
+      float seed=jaguarHash(cell), s2=jaguarHash(cell+vec2(19.1,31.7));
+      local+=.13*vec2(sin(seed*83.),cos(s2*73.));
+      float ang=seed*6.283185;
+      local=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*local;
+      local*=vec2(.84+.34*s2,1.14-.29*s2);
+      float theta=atan(local.y,local.x);
+      float rad=length(local)+.027*sin(3.*theta+seed*9.)+.016*cos(5.*theta+s2*13.);
+      float size=.275+.075*seed;
+      float aa=clamp(length(fwidth(uv))*.39,.008,.055);
+      float outer=1.-smoothstep(size-aa,size+aa,rad);
+      float inner=smoothstep(size*(.43+.1*s2)-aa,size*(.63+.06*s2)+aa,rad);
+      float gap=smoothstep(-.96,-.62,cos(theta*(3.+step(.5,seed))+s2*7.));
+      float ring=outer*inner*mix(.42,1.,gap);
+      float center=outer*(1.-inner);
+      vec2 axis=vec2(cos(s2*6.283),sin(s2*6.283));
+      float dot1=(1.-smoothstep(.045-aa,.065+aa,length(local-axis*.055)))*step(.16,seed);
+      float dot2=(1.-smoothstep(.034-aa,.056+aa,length(local+axis*.095)))*step(.57,seed);
+      float dot3=(1.-smoothstep(.026-aa,.045+aa,length(local+vec2(-axis.y,axis.x)*.09)))*step(.88,seed);
+      float solid=1.-smoothstep(size*.60-aa,size*.83+aa,rad);
+      return vec3(clamp(ring+dot1+dot2+dot3,0.,1.),center,solid);
+    }
+    vec3 jaguarPattern(vec3 p,vec3 weight,float scale){
+      vec3 a=jaguarMark(p.zy*scale+vec2(11.7,7.3));
+      vec3 b=jaguarMark(p.xz*scale+vec2(23.3,3.6));
+      vec3 c=jaguarMark(p.xy*scale);
+      return a*weight.x+b*weight.y+c*weight.z;
+    }
+    float jaguarEllipse(vec2 p,vec2 center,vec2 radius){
+      float d=length((p-center)/radius);
+      return 1.-smoothstep(.86,1.07,d);
+    }
+  `:'';
+  shader.fragmentShader=header+jaguarShader+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
     vec3 cp=vClay;
     float fine=fract(sin(dot(floor(cp*370.),vec3(12.9898,78.233,19.612)))*43758.545);
     float grain=1.-smoothstep(.004,.015,length(fwidth(cp)));
@@ -392,62 +430,81 @@ function clayMaterial(k){
       float rings=min(min(abs(cp.y-.375),abs(cp.y-.623)),abs(cp.y-.874));
       diffuseColor.rgb*=mix(vec3(.55,.11,.12),vec3(1.),smoothstep(.012,.015,rings));
     }
+    ${k==='q'?`
     bool face=vPaint>2.5 && vPaint<3.5;
     bool body=vPaint>7.5 && vPaint<8.5;
     bool paw=vPaint>10.5 && vPaint<11.5;
-    bool muzzle=vPaint>9.5 && vPaint<10.5;
-    if(face||body||paw||muzzle){
-      // Color variation follows the actual sculpt coordinates, including moving limbs.
-      float front=smoothstep(.035,.17,cp.z);
-      float cream=(body||paw)?front*(1.-smoothstep(.035,.115,abs(cp.x)))*smoothstep(.13,.24,cp.y):0.;
-      if(face)cream=front*(1.-smoothstep(.72,.86,cp.y))*.65;
+    bool throat=vPaint>9.5 && vPaint<10.5;
+    bool nose=vPaint>11.5 && vPaint<12.5;
+    if(face||body||paw||throat){
+      vec3 n=normalize(cross(dFdx(cp),dFdy(cp)));
+      vec3 weights=pow(abs(n),vec3(8.));
+      weights/=max(.0001,weights.x+weights.y+weights.z);
+      float front=smoothstep(.025,.145,cp.z);
+      float chest=front*(1.-smoothstep(.041,.143,abs(cp.x+.012)));
+      float jaw=front*(1.-smoothstep(.78,.86,cp.y));
+      float cream=body?chest*.84:paw?front*(1.-smoothstep(.035,.09,abs(cp.x)))*.64:face?jaw*.94:.85;
       vec3 coat=diffuseColor.rgb;
-      float pale=smoothstep(.24,.51,coat.b);
-      vec3 warm=vec3(.64,.34,.095);
-      vec3 cool=vec3(.61,.60,.55);
-      coat=mix(coat,mix(warm,cool,pale),.34);
-      float shading=.91+.12*sin(cp.y*18.+cp.x*13.)+.06*sin(cp.z*40.+cp.y*25.);
-      coat*=shading;
-      coat=mix(coat,vec3(.87,.79,.64),cream*.56);
-      // Irregular jaguar rosettes have a tawny interior, interrupted black rings,
-      // and central spots. Lower limbs and head carry smaller solid markings.
-      vec2 uv=vec2((cp.x*.88+cp.z*.48)*16.,cp.y*11.7);
-      if(face)uv=vec2((cp.x*.88+cp.z*.48)*27.,cp.y*21.);
-      if(paw)uv=vec2((cp.x*.88+cp.z*.48)*25.,cp.y*17.);
-      uv.x+=.24*sin(uv.y*3.14159)+.11*sin(cp.y*17.+cp.z*9.);
-      vec2 cell=floor(uv),local=fract(uv)-.5;
-      float r=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.5453);
-      float r2=fract(r*83.17+.21);
-      local+=.13*vec2(sin(r*41.),cos(r*27.));
-      float rotation=r*6.283;
-      local=mat2(cos(rotation),-sin(rotation),sin(rotation),cos(rotation))*local;
-      local*=vec2(.87+r*.24,1.07-r2*.20);
-      float angle=atan(local.y,local.x);
-      float radius=length(local)+.015*sin(angle*3.+r*9.)+.010*sin(angle*5.+r2*9.);
-      float size=.32+.035*r2;
-      float aa=clamp(length(fwidth(uv))*.30,.008,.042);
-      float shape=1.-smoothstep(size-aa,size+aa,radius);
-      float opening=smoothstep(size*.38-aa,size*.54+aa,radius);
-      float split=smoothstep(-.98,-.78,sin(angle*4.+r*8.));
-      float ring=shape*opening*mix(.76,1.,split);
-      float center=shape*(1.-opening);
-      vec2 dotCenter=.055*vec2(cos(r*33.),sin(r*33.));
-      float centerDot=1.-smoothstep(.048-aa,.048+aa,length(local-dotCenter));
-      float markings=clamp(ring+centerDot*step(.22,r),0.,1.);
-      float smallSpot=1.-smoothstep(size*.68-aa,size*.78+aa,radius);
-      if(face||paw)markings=smallSpot*mix(.76,1.,r2);
-      if(muzzle)markings=0.;
-      if(muzzle)coat=mix(coat,vec3(.76,.66,.48),.62);
-      if(body)coat=mix(coat,coat*vec3(.71,.58,.43),center*.54);
-      coat=mix(coat,vec3(.009,.006,.004),markings*.97);
-      float hair=fract(sin(dot(floor(cp*vec3(880.,265.,880.)),vec3(14.57,34.91,19.24)))*41732.12);
-      float fibers=fract(sin(dot(floor(cp*vec3(350.,100.,350.)),vec3(31.61,9.87,62.3)))*17421.18);
-      diffuseColor.rgb=coat*(1.+grain*(.20*(hair-.5)+.09*(fibers-.5)));
+      coat*=.9+.10*sin(cp.y*17.+cp.z*22.)+.05*sin(cp.x*29.+cp.y*33.);
+      coat=mix(coat,vec3(.79,.71,.58),cream);
+      float scale=face?24.5:paw?20.5:throat?18.:13.6;
+      vec3 pattern=jaguarPattern(cp,weights,scale);
+      // Smaller solid spots cover head, lower legs, throat and white underparts.
+      float solid=face||paw||throat?1.:smoothstep(.44,.83,cream);
+      float pigment=mix(pattern.x,pattern.z,solid);
+      float center=pattern.y*(1.-solid);
+      coat=mix(coat,coat*vec3(.71,.51,.33),center*.47);
+
+      if(face){
+        vec2 xy=cp.xy;
+        // Pale cheek patches and muzzle, dark whisker follicles around the original nose.
+        float mask=front*max(jaguarEllipse(xy,vec2(-.075,.797),vec2(.065,.042)),
+                             jaguarEllipse(xy,vec2(.014,.820),vec2(.058,.038)));
+        coat=mix(coat,vec3(.82,.74,.60),mask*.92);
+        pigment*=1.-mask*.86;
+        float whisker=0.;
+        for(int i=0;i<3;i++){
+          float u=float(i);
+          whisker=max(whisker,jaguarEllipse(xy,vec2(-.065-.012*u,.807-.005*u),vec2(.004,.004)));
+          whisker=max(whisker,jaguarEllipse(xy,vec2(.012+.012*u,.818+.002*u),vec2(.004,.004)));
+        }
+        pigment=max(pigment,whisker*front*.91);
+        // Amber irises and round feline pupils lie on the sculpt's tilted facial plane.
+        float side1=smoothstep(.142,.168,cp.z);
+        float side2=smoothstep(.090,.133,cp.z);
+        float eye1=jaguarEllipse(xy,vec2(-.078,.855),vec2(.016,.009))*side1;
+        float eye2=jaguarEllipse(xy,vec2(.017,.875),vec2(.017,.010))*side2;
+        float rim=max(eye1,eye2);
+        float iris=max(jaguarEllipse(xy,vec2(-.077,.855),vec2(.0075,.0074))*side1,
+                       jaguarEllipse(xy,vec2(.017,.875),vec2(.008,.0078))*side2);
+        float pupil=max(jaguarEllipse(xy,vec2(-.076,.855),vec2(.003,.004))*side1,
+                        jaguarEllipse(xy,vec2(.018,.875),vec2(.003,.004))*side2);
+        float shine=max(jaguarEllipse(xy,vec2(-.079,.858),vec2(.0018,.0018))*side1,
+                        jaguarEllipse(xy,vec2(.015,.878),vec2(.0017,.0017))*side2);
+        pigment=max(pigment,rim);
+        coat=mix(coat,vec3(.008,.006,.004),pigment*.98);
+        coat=mix(coat,vec3(.55,.32,.07),iris*.98);
+        coat=mix(coat,vec3(.005,.004,.003),pupil);
+        coat=mix(coat,vec3(.92,.93,.84),shine*.8);
+      }else{
+        coat=mix(coat,vec3(.007,.005,.003),pigment*.98);
+      }
+      // Short guard-hairs follow the longitudinal fur direction. Fine grain is filtered
+      // at board distance so the coat does not shimmer during motion.
+      float hairs=fract(sin(dot(floor(cp*vec3(1120.,235.,1120.)),vec3(14.57,34.91,19.24)))*41732.12);
+      float fibers=fract(sin(dot(floor(cp*vec3(520.,110.,520.)),vec3(31.61,9.87,62.3)))*17421.18);
+      float furFilter=1.-smoothstep(.0009,.006,length(fwidth(cp)));
+      diffuseColor.rgb=coat*(1.+furFilter*(.24*(hairs-.5)+.13*(fibers-.5)));
     }
+    if(nose){
+      float pores=fract(sin(dot(floor(cp*1400.),vec3(31.1,23.7,19.5)))*15365.1);
+      diffuseColor.rgb=vec3(.035,.018,.014)*(1.+grain*.23*(pores-.5));
+    }
+    `:''}
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     if(vPaint>4.5 && vPaint<7.5)roughnessFactor=vPaint<5.5?.23:.39;
-    if(vPaint>7.5)roughnessFactor=.89;
+    if(vPaint>7.5)roughnessFactor=vPaint>11.5?.39:.85;
   `).replace('#include <opaque_fragment>',`
     float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
     outgoingLight+=vec3(.14,.084,.041)*edge;
@@ -465,13 +522,13 @@ function rigTemplate(k,geo,mat,parts){
  const ranges=parts||[['torso',4842],['stand',2763],['stand',1779],['crown',779],['crown',175],['stand',1024]];
  for(const [,count] of ranges)ends.push(total+=count);
  if(total!==geo.attributes.position.count)throw Error('Modelo incompatível '+k);
- const detail=ranges.flatMap(([,count,part])=>Array(count).fill(
-  part==='spot'?9:part==='focinho'?10:part==='pata'?11:part==='onca_corpo'?8:part?.startsWith('corpo_')?2:part==='onca_cabeca'?3:part==='coleira'?4:part==='motoboy_viseira'?5:part==='motoboy_capacete'?6:part==='moto_farol'?7:0));
+ const detail=ranges.flatMap(([group,count,part])=>Array(count).fill(
+  part==='spot'?(group==='pawL'||group==='pawR'?11:8):part==='focinho'?10:part==='nariz'&&k==='q'?12:part==='pata'?11:part==='onca_corpo'?8:part?.startsWith('corpo_')?2:part==='onca_cabeca'?3:part==='coleira'?4:part==='motoboy_viseira'?5:part==='motoboy_capacete'?6:part==='moto_farol'?7:0));
  const list={};
  for(let j=0;j<geo.index.count;j+=3){
    const v=geo.index.array[j],id=ends.findIndex(x=>x>v);
    // The final king span is a detached decorative branch behind the tail.
-   if(ranges[id][2]==='base'||(k==='k'&&id===5)||(k==='q'&&ranges[id][2]==='spot'))continue;
+   if(ranges[id][2]==='base'||(k==='k'&&id===5))continue;
    const name=ranges[id][0];
    (list[name]??=[]).push(v,geo.index.array[j+1],geo.index.array[j+2]);
  }
@@ -545,6 +602,15 @@ function rigTemplate(k,geo,mat,parts){
   joint(torso,'tail',-.08,.27,-.176);joint(torso,'pawL',-.03,.50,.09);joint(torso,'pawR',.096,.50,.05)
  }else if(k==='q'){
   const h=joint(torso,'head',-.035,.742,.08);
+  const whiskerMat=new THREE.MeshStandardMaterial({color:'#e5d7bc',roughness:.88});
+  for(const side of [-1,1]){
+   for(let i=0;i<3;i++){
+    const x=side<0?-.067:.025,y=(side<0?.805:.819)+.006*i,z=side<0?.199:.205;
+    const point=(a,b,c)=>new THREE.Vector3(a+.035,b-.742,c-.08);
+    const curve=new THREE.QuadraticBezierCurve3(point(x,y,z),point(x+side*.046,y+.010-i*.008,z+.015),point(x+side*(.081+.009*i),y-.018*i,z-.005));
+    h.add(new THREE.Mesh(new THREE.TubeGeometry(curve,9,.00145,4,false),whiskerMat));
+   }
+  }
   joint(torso,'tail',-.14,.21,-.11);joint(h,'crown',-.05,.89,.04);
   joint(torso,'pawL',.062,.48,.12);joint(torso,'pawR',-.052,.45,.12);
  }else if(k==='b'){

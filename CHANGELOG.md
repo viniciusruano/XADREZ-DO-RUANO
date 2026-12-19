@@ -1,5 +1,11 @@
 # Xadrezim Web
 
+## Pelagem de onça com referências fotográficas
+
+- Rosetas com até três pontos centrais, variação de escala e padrão por região do corpo. Superfícies originais reintegradas para fechar lacunas e manter o material contínuo. Focinho claro, olhos âmbar, bigodes curvos e pelos finos. Arara preservada.
+- Referências de fotografia: [Panthera — Jaguars of the Pantanal](https://panthera.org/sites/default/files/Panthera_JaguarsofthePantanal_DigitalAD.pdf), [IFAW — retrato](https://www.ifaw.org/international/press-releases/new-protection-jaguar), [Chasing Wildlife](https://chasingwildlife.com/animal/jaguar-panthera-onca/).
+- Validados 324 cenários e visual frontal, lateral, time azul e Estúdio no Chromium.
+
 ## Revisão de pelagem e poleiro
 
 - Rainha: padrão de pelagem contínuo com rosetas irregulares, pontos centrais, manchas faciais e acabamento fosco.

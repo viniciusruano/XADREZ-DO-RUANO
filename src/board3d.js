@@ -222,9 +222,14 @@ const T3 = {};
        if(!m.material?.vertexColors||!m.geometry.attributes.sculpture)return;
        const blue=code[0]==='b',k=code[1];
        const geo=m.geometry=m.geometry.clone(),colors=geo.attributes.color;
+       const queenCoat=k==='q'?new THREE.Color(blue?'#d7cdb6':'#d9a359'):null;
        for(let j=0;j<colors.count;j++){
         const r=colors.getX(j),green=colors.getY(j),b=colors.getZ(j),zone=geo.attributes.sculpture.getW(j);
         const paint=(x,y,z)=>colors.setXYZ(j,x,y,z);
+        if(k==='q'&&[3,8,10,11].includes(zone)){
+          paint(queenCoat.r,queenCoat.g,queenCoat.b);
+          continue;
+        }
         if(k==='k'&&!blue&&b>.045&&b>1.45*r&&b>1.14*green)
           paint(Math.min(1,b*1.9),.83*b+green*.32,.028*b);
         if(k==='p'&&zone===4)paint(...(blue?[.012,.145,.96]:[1,.57,.025]));
