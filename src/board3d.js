@@ -232,7 +232,7 @@ const T3 = {};
           paint(...(blue?[.018*r,.23*r,1.22*r]:[r,.52*r,.018*r]));
         else if(blue){
          if(k==='p'&&r>green*1.2)paint(r*.44,green*.39,.78*b);
-         if(k==='q'&&(zone===1||zone===3||zone===8))paint(r*.91,r*.94,r*.98);
+         if(k==='q'&&(zone===1||zone===3||zone===8||zone===11))paint(r*.91,r*.94,r*.98);
          if(k==='b'&&green>r)paint(r*.42,green*.89,green*.68);
          if((k==='b'||k==='r'||k==='q'&&!zone&&r>green*2.1)&&r>.14&&r>green*1.55)
            paint(.045*r,.29*r,.91*r);

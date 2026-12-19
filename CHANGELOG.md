@@ -1,5 +1,10 @@
 # Xadrezim Web
 
+## Revisão de pelagem e poleiro
+
+- Rainha: padrão de pelagem contínuo com rosetas irregulares, pontos centrais, manchas faciais e acabamento fosco.
+- Rei: galhos laterais originais restaurados; apenas galho traseiro removido.
+
 ## Revisão visual posterior à 0.5.0
 
 - Rainha: rosetas procedurais complementares, pelagem fosca e gradação de cor.
