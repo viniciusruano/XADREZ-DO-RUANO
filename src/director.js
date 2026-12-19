@@ -469,23 +469,11 @@ function clayMaterial(k){
           whisker=max(whisker,jaguarEllipse(xy,vec2(.012+.012*u,.818+.002*u),vec2(.004,.004)));
         }
         pigment=max(pigment,whisker*front*.91);
-        // Amber irises and round feline pupils lie on the sculpt's tilted facial plane.
-        float side1=smoothstep(.142,.168,cp.z);
-        float side2=smoothstep(.090,.133,cp.z);
-        float eye1=jaguarEllipse(xy,vec2(-.078,.855),vec2(.016,.009))*side1;
-        float eye2=jaguarEllipse(xy,vec2(.017,.875),vec2(.017,.010))*side2;
-        float rim=max(eye1,eye2);
-        float iris=max(jaguarEllipse(xy,vec2(-.077,.855),vec2(.0075,.0074))*side1,
-                       jaguarEllipse(xy,vec2(.017,.875),vec2(.008,.0078))*side2);
-        float pupil=max(jaguarEllipse(xy,vec2(-.076,.855),vec2(.003,.004))*side1,
-                        jaguarEllipse(xy,vec2(.018,.875),vec2(.003,.004))*side2);
-        float shine=max(jaguarEllipse(xy,vec2(-.079,.858),vec2(.0018,.0018))*side1,
-                        jaguarEllipse(xy,vec2(.015,.878),vec2(.0017,.0017))*side2);
-        pigment=max(pigment,rim);
+        // Leave the eye sockets clear of random spots. The eyes are separate curved meshes.
+        float socket=max(jaguarEllipse(xy,vec2(-.078,.855),vec2(.026,.018)),
+                         jaguarEllipse(xy,vec2(.024,.882),vec2(.026,.018)))*front;
+        pigment*=1.-socket*.82;
         coat=mix(coat,vec3(.008,.006,.004),pigment*.98);
-        coat=mix(coat,vec3(.55,.32,.07),iris*.98);
-        coat=mix(coat,vec3(.005,.004,.003),pupil);
-        coat=mix(coat,vec3(.92,.93,.84),shine*.8);
       }else{
         coat=mix(coat,vec3(.007,.005,.003),pigment*.98);
       }
@@ -500,11 +488,29 @@ function clayMaterial(k){
       float pores=fract(sin(dot(floor(cp*1400.),vec3(31.1,23.7,19.5)))*15365.1);
       diffuseColor.rgb=vec3(.035,.018,.014)*(1.+grain*.23*(pores-.5));
     }
+    if(vPaint>12.5 && vPaint<13.5){
+      vec2 eye=cp.xy;
+      // Both eyes use the same proportions and look along the same direction.
+      vec2 irisPos=vec2(eye.x-.016,eye.y*.61);
+      float irisDistance=length(irisPos),irisAngle=atan(irisPos.y,irisPos.x);
+      float eyeEdge=smoothstep(.79,.99,length(eye));
+      vec3 lid=mix(vec3(.18,.105,.041),vec3(.012,.006,.004),eyeEdge);
+      float irisMask=1.-smoothstep(.62,.67,irisDistance);
+      float irisRays=.5+.5*sin(irisAngle*42.+sin(irisAngle*13.)*1.6+irisDistance*48.);
+      vec3 irisColor=mix(vec3(.24,.15,.045),vec3(.56,.38,.13),.37+.46*irisRays);
+      float irisRim=smoothstep(.57,.66,irisDistance);
+      irisColor=mix(irisColor,vec3(.023,.015,.007),irisRim*.92);
+      float pupil=1.-smoothstep(.25,.275,irisDistance);
+      diffuseColor.rgb=mix(lid,irisColor,irisMask);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.004,.003,.002),pupil);
+      float catchlight=1.-smoothstep(.026,.044,length(irisPos-vec2(-.13,.165)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.94,.93,.83),catchlight*.83);
+    }
     `:''}
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
     if(vPaint>4.5 && vPaint<7.5)roughnessFactor=vPaint<5.5?.23:.39;
-    if(vPaint>7.5)roughnessFactor=vPaint>11.5?.39:.85;
+    if(vPaint>7.5)roughnessFactor=vPaint>12.5?.28:vPaint>11.5?.39:.85;
   `).replace('#include <opaque_fragment>',`
     float edge=pow(clamp(1.-abs(dot(normal,normalize(vViewPosition))),0.,1.),3.);
     outgoingLight+=vec3(.14,.084,.041)*edge;
@@ -516,6 +522,44 @@ function clayMaterial(k){
     #include <opaque_fragment>`);
  };
  return mat
+}
+// Project an almond-shaped eye onto the original tilted head, then give it shallow
+// curvature. The mesh shares the head joint so the glance follows every animation.
+function jaguarEyes(head,material){
+ const surface=new THREE.Mesh(head.children[0].geometry,material);
+ const raycaster=new THREE.Raycaster(), direction=new THREE.Vector3(0,0,-1);
+ const tilt=Math.atan2(.027,.102), c=Math.cos(tilt), s=Math.sin(tilt);
+ const rings=10,segments=40;
+ for(const [cx,cy] of [[-.078,.855],[.024,.882]]){
+  const xyz=[], colors=[], sculpt=[],indices=[];
+  const center=new THREE.Vector3(cx+.035,cy-.742,.6);
+  raycaster.set(center,direction);
+  const centerHit=raycaster.intersectObject(surface,false)[0];
+  if(!centerHit)continue;
+  for(let row=0;row<=rings;row++){
+   const rad=row/rings;
+   for(let col=0;col<=segments;col++){
+    const angle=col*2*Math.PI/segments;
+    const u=rad*Math.cos(angle),v=rad*Math.sin(angle)*(.76+.24*Math.abs(Math.sin(angle)));
+    const dx=u*.018,dy=v*.0105;
+    const x=cx+c*dx-s*dy+.035,y=cy+s*dx+c*dy-.742;
+    raycaster.set(new THREE.Vector3(x,y,.6),direction);
+    const hit=raycaster.intersectObject(surface,false)[0];
+    const z=(hit?hit.point.z:centerHit.point.z)+.0014+.0040*(1-rad*rad);
+    xyz.push(x,y,z);colors.push(1,1,1);sculpt.push(u,v,0,13);
+    if(row<rings&&col<segments){
+     const a=row*(segments+1)+col,b=a+segments+1;
+     indices.push(a,b,b+1,a,b+1,a+1);
+    }
+   }
+  }
+  const eye=new THREE.BufferGeometry();
+  eye.setAttribute('position',new THREE.Float32BufferAttribute(xyz,3));
+  eye.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  eye.setAttribute('sculpture',new THREE.Float32BufferAttribute(sculpt,4));
+  eye.setIndex(indices);eye.computeVertexNormals();
+  const mesh=new THREE.Mesh(eye,material);mesh.name='jaguarEye';head.add(mesh);
+ }
 }
 function rigTemplate(k,geo,mat,parts){
  const root=new THREE.Group(),ends=[];let total=0;
@@ -602,6 +646,7 @@ function rigTemplate(k,geo,mat,parts){
   joint(torso,'tail',-.08,.27,-.176);joint(torso,'pawL',-.03,.50,.09);joint(torso,'pawR',.096,.50,.05)
  }else if(k==='q'){
   const h=joint(torso,'head',-.035,.742,.08);
+  jaguarEyes(h,mat);
   const whiskerMat=new THREE.MeshStandardMaterial({color:'#e5d7bc',roughness:.88});
   for(const side of [-1,1]){
    for(let i=0;i<3;i++){

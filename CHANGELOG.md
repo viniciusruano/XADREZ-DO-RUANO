@@ -1,5 +1,9 @@
 # Xadrezim Web
 
+## Olhos da rainha
+
+- Olhos reconstruídos em superfícies tridimensionais curvas seguindo o rosto, alinhados pela inclinação da cabeça, com íris âmbar, pupilas redondas e pálpebras. Verificados 324 cenários e os dois times no Chromium.
+
 ## Pelagem de onça com referências fotográficas
 
 - Rosetas com até três pontos centrais, variação de escala e padrão por região do corpo. Superfícies originais reintegradas para fechar lacunas e manter o material contínuo. Focinho claro, olhos âmbar, bigodes curvos e pelos finos. Arara preservada.
